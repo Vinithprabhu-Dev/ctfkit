@@ -30,6 +30,7 @@ TOOL_MODULES = [
     "lsb",
     "headeraudit",
     "completion",
+    "rsa",
 ]
 
 
