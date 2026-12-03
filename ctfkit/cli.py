@@ -26,6 +26,7 @@ TOOL_MODULES = [
     "transposition",
     "pngchunks",
     "appended",
+    "exif",
 ]
 
 
