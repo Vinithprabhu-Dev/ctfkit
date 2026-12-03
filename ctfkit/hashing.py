@@ -1,0 +1,78 @@
+"""Hash text or files, and crack hashes with a wordlist."""
+
+import hashlib
+
+from . import hashid
+
+# hashid names mapped to hashlib algorithm names we can attack.
+_CRACKABLE = {
+    "MD5": "md5",
+    "SHA-1": "sha1",
+    "SHA-224": "sha224",
+    "SHA-256": "sha256",
+    "SHA-384": "sha384",
+    "SHA-512": "sha512",
+}
+
+ALGORITHMS = ("md5", "sha1", "sha224", "sha256", "sha384", "sha512", "sha3_256", "blake2b")
+
+
+def hash_bytes(algorithm, data):
+    return hashlib.new(algorithm, data).hexdigest()
+
+
+def hash_file(algorithm, path, chunk=1 << 16):
+    digest = hashlib.new(algorithm)
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(chunk), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def candidate_algorithms(target):
+    """Algorithms worth trying for a hash string."""
+    return [_CRACKABLE[n] for n in hashid.identify(target) if n in _CRACKABLE]
+
+
+def crack(target, wordlist_path, algorithm=None):
+    """Return (password, algorithm) if found in the wordlist, else None."""
+    target = target.strip().lower()
+    algorithms = [algorithm] if algorithm else candidate_algorithms(target)
+    if not algorithms:
+        raise ValueError("cannot work out which algorithm to use; pass --algorithm")
+    with open(wordlist_path, "rb") as handle:
+        for line in handle:
+            word = line.rstrip(b"\r\n")
+            for algo in algorithms:
+                if hashlib.new(algo, word).hexdigest() == target:
+                    return word.decode("utf-8", errors="replace"), algo
+    return None
+
+
+def _run_hash(args):
+    if args.file:
+        print(hash_file(args.algorithm, args.value))
+    else:
+        print(hash_bytes(args.algorithm, args.value.encode("utf-8")))
+
+
+def _run_crack(args):
+    found = crack(args.hash, args.wordlist, args.algorithm)
+    if not found:
+        print("not found in %s" % args.wordlist)
+        return 1
+    print("%s (%s)" % found)
+    return 0
+
+
+def register(sub):
+    h = sub.add_parser("hash", help="hash text, or a file with --file")
+    h.add_argument("value")
+    h.add_argument("-a", "--algorithm", choices=ALGORITHMS, default="sha256")
+    h.add_argument("-f", "--file", action="store_true", help="treat value as a file path")
+    h.set_defaults(func=_run_hash)
+    c = sub.add_parser("crack", help="dictionary attack on a hex hash")
+    c.add_argument("hash")
+    c.add_argument("wordlist")
+    c.add_argument("-a", "--algorithm", choices=ALGORITHMS, help="skip auto detection")
+    c.set_defaults(func=_run_crack)
