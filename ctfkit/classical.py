@@ -1,8 +1,9 @@
 """Classical ciphers: Caesar, Atbash and Vigenere."""
 
+import math
 import string
 
-from .scoring import score_text
+from .scoring import bigram_score, score_text
 
 _LOWER = string.ascii_lowercase
 _UPPER = string.ascii_uppercase
@@ -61,12 +62,50 @@ def vigenere(text, key, decrypt=False):
     return "".join(out)
 
 
+def affine(text, a, b, decrypt=False):
+    """Affine cipher: E(x) = a*x + b mod 26. `a` must be coprime with 26."""
+    if math.gcd(a, 26) != 1:
+        raise ValueError("a must be coprime with 26 (1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25)")
+    inv = pow(a, -1, 26) if decrypt else None
+    out = []
+    for ch in text:
+        if ch in _LOWER or ch in _UPPER:
+            base = ord("a") if ch in _LOWER else ord("A")
+            x = ord(ch) - base
+            y = (inv * (x - b)) % 26 if decrypt else (a * x + b) % 26
+            out.append(chr(base + y))
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def affine_bruteforce(text):
+    """Try all 312 valid keys. Returns [(a, b, plaintext, score)] best first."""
+    results = []
+    for a in range(1, 26, 2):
+        if math.gcd(a, 26) != 1:
+            continue
+        for b in range(26):
+            plain = affine(text, a, b, decrypt=True)
+            results.append((a, b, plain, score_text(plain) + 20 * bigram_score(plain)))
+    results.sort(key=lambda item: item[3], reverse=True)
+    return results
+
+
 def _run_caesar(args):
     if args.brute:
         for shift, plain, score in caesar_bruteforce(args.text)[: args.top]:
             print("%2d  %6.2f  %s" % (shift, score, plain))
         return 0
     print(caesar(args.text, -args.shift if args.decrypt else args.shift))
+
+
+def _run_affine(args):
+    if args.brute:
+        for a, b, plain, score in affine_bruteforce(args.text)[: args.top]:
+            print("a=%-2d b=%-2d  %6.2f  %s" % (a, b, score, plain))
+        return 0
+    print(affine(args.text, args.a, args.b, decrypt=args.decrypt))
 
 
 def _run_atbash(args):
@@ -93,3 +132,11 @@ def register(sub):
     v.add_argument("text")
     v.add_argument("-d", "--decrypt", action="store_true")
     v.set_defaults(func=_run_vigenere)
+    f = sub.add_parser("affine", help="affine cipher, with brute force")
+    f.add_argument("text")
+    f.add_argument("-a", type=int, default=5)
+    f.add_argument("-b", type=int, default=8)
+    f.add_argument("-d", "--decrypt", action="store_true")
+    f.add_argument("--brute", action="store_true")
+    f.add_argument("--top", type=int, default=3)
+    f.set_defaults(func=_run_affine)
