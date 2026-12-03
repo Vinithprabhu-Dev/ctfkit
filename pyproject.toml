@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ctfkit"
+version = "0.1.0"
+description = "A dependency-free command line toolkit for CTF players and security students"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Vinith Prabhu" }]
+
+[project.scripts]
+ctfkit = "ctfkit.cli:main"
+
+[tool.setuptools]
+packages = ["ctfkit"]
