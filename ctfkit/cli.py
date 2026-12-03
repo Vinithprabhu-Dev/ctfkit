@@ -16,6 +16,7 @@ TOOL_MODULES = [
     "entropy",
     "binstrings",
     "jwt",
+    "magic",
 ]
 
 
