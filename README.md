@@ -25,6 +25,7 @@ Or `pip install .` to get a `ctfkit` command. Needs Python 3.10 or newer.
 | `vigenere-crack` | Recover a Vigenere key from ciphertext alone |
 | `railfence`, `columnar` | Transposition ciphers, `railfence --brute` ranks rail counts |
 | `morse`, `bacon` | Morse code and Bacon cipher |
+| `grid` | Playfair and Polybius square ciphers |
 | `xor` | XOR with a key, crack single-byte and repeating-key XOR |
 | `freq` | Letter frequencies and index of coincidence |
 | `hashid` | Guess a hash type from its format and length |
