@@ -7,7 +7,31 @@ import urllib.parse
 
 from .scoring import score_text
 
-SCHEMES = ("base64", "base32", "hex", "url", "rot13", "binary")
+SCHEMES = ("base64", "base32", "base58", "base85", "hex", "url", "rot13", "binary")
+
+_B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+
+def _b58encode(data):
+    zeros = len(data) - len(data.lstrip(b"\x00"))
+    num = int.from_bytes(data, "big")
+    out = ""
+    while num:
+        num, rem = divmod(num, 58)
+        out = _B58[rem] + out
+    return "1" * zeros + out
+
+
+def _b58decode(text):
+    zeros = len(text) - len(text.lstrip("1"))
+    num = 0
+    for ch in text:
+        idx = _B58.find(ch)
+        if idx < 0:
+            raise ValueError("invalid base58 character: %r" % ch)
+        num = num * 58 + idx
+    body = num.to_bytes((num.bit_length() + 7) // 8, "big") if num else b""
+    return b"\x00" * zeros + body
 
 
 def _is_printable(data):
@@ -24,6 +48,10 @@ def encode(scheme, data):
         return base64.b64encode(data).decode("ascii")
     if scheme == "base32":
         return base64.b32encode(data).decode("ascii")
+    if scheme == "base58":
+        return _b58encode(data)
+    if scheme == "base85":
+        return base64.b85encode(data).decode("ascii")
     if scheme == "hex":
         return binascii.hexlify(data).decode("ascii")
     if scheme == "url":
@@ -44,6 +72,10 @@ def decode(scheme, text):
     if scheme == "base32":
         padded = text.upper() + "=" * (-len(text) % 8)
         return base64.b32decode(padded)
+    if scheme == "base58":
+        return _b58decode(text)
+    if scheme == "base85":
+        return base64.b85decode(text)
     if scheme == "hex":
         cleaned = text.replace(" ", "").replace(":", "")
         if cleaned.lower().startswith("0x"):
@@ -102,7 +134,7 @@ def _run_decode(args):
 
 
 def register(sub):
-    enc = sub.add_parser("encode", help="encode text (base64, base32, hex, url, rot13, binary)")
+    enc = sub.add_parser("encode", help="encode text (base64, base32, base58, base85, hex, url, rot13, binary)")
     enc.add_argument("scheme", choices=SCHEMES)
     enc.add_argument("text")
     enc.set_defaults(func=_run_encode)
