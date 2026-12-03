@@ -33,13 +33,18 @@ Or `pip install .` to get a `ctfkit` command. Needs Python 3.10 or newer.
 | `pngchunks` | PNG chunks, text metadata, bad CRCs |
 | `exif` | JPEG EXIF metadata and GPS position |
 | `lsb`, `lsbhide` | Extract or hide data in the low bits of PNG and BMP pixels |
+| `rsa` | Fermat factoring, Wiener, small-e and common-modulus attacks, decrypt with known p and q |
+| `cyclic` | De Bruijn pattern generator and offset finder for buffer overflow work |
+| `convert` | Convert numbers between bin, oct, dec, hex and text |
+| `unwrap` | Peel nested encodings automatically |
+| `zipinfo` | Hidden data in ZIP archives: comments, extra fields, header mismatches |
 | `entropy` | Shannon entropy, optionally per block |
 | `strings` | Printable strings from a binary, ASCII or UTF-16LE |
 | `hexdump` | Hex and ASCII dump |
 | `filetype` | Identify files by magic bytes |
 | `jwt`, `jwtcrack` | Decode a JWT and flag weak settings, brute force HS256/384/512 secrets |
 | `headeraudit` | Check a site's HTTP security headers |
-| `portscan` | TCP connect scan with optional banner grabbing |
+| `portscan` | TCP connect scan with banner grabbing, `--udp` for UDP probes |
 | `completion` | bash and zsh completion scripts |
 | `passcheck` | Local password strength estimate |
 
