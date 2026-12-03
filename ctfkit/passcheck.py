@@ -4,6 +4,8 @@ import getpass
 import math
 import string
 
+from . import output
+
 COMMON = {
     "password", "123456", "12345678", "123456789", "qwerty", "abc123", "letmein",
     "admin", "welcome", "iloveyou", "monkey", "dragon", "football", "baseball",
@@ -72,6 +74,10 @@ def problems_blocking(password):
 
 def _run(args):
     password = args.password if args.password is not None else getpass.getpass("password: ")
+    if args.json:
+        output.dump({"length": len(password), "entropy_bits": entropy_bits(password),
+                     "rating": rating(password), "notes": problems(password)})
+        return 0
     print("length:  %d" % len(password))
     print("entropy: %.1f bits (upper bound)" % entropy_bits(password))
     print("rating:  %s" % rating(password))
@@ -83,4 +89,5 @@ def _run(args):
 def register(sub):
     p = sub.add_parser("passcheck", help="rate a password locally (prompts if none given)")
     p.add_argument("password", nargs="?", help="avoid this form: it lands in shell history")
+    output.add_json_flag(p)
     p.set_defaults(func=_run)
