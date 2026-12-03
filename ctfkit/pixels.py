@@ -109,3 +109,17 @@ def load(data):
     if data[:2] == b"BM":
         return decode_bmp(data)
     raise ValueError("unsupported image format (need PNG or BMP)")
+
+
+def encode_png(image):
+    """Write an Image as an 8-bit non-interlaced PNG (filter type 0 on every row)."""
+    color = {1: 0, 3: 2, 4: 6}[image.channels]
+    ihdr = struct.pack(">IIBBBBB", image.width, image.height, 8, color, 0, 0, 0)
+    raw = b"".join(b"\x00" + bytes(row) for row in image.rows)
+
+    def chunk(ctype, payload):
+        return (struct.pack(">I", len(payload)) + ctype + payload
+                + struct.pack(">I", zlib.crc32(ctype + payload)))
+
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr)
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
