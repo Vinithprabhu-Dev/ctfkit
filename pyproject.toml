@@ -16,3 +16,6 @@ ctfkit = "ctfkit.cli:main"
 
 [tool.setuptools]
 packages = ["ctfkit"]
+
+[tool.mypy]
+check_untyped_defs = true
