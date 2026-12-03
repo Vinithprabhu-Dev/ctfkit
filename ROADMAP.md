@@ -10,20 +10,21 @@ Each item is tracked as a GitHub issue. Ideas are grouped by milestone.
 - [x] Affine cipher with brute force
 
 ## v0.3: forensics
-- `stego` helpers: LSB extraction from PNG and BMP
-- EXIF and PNG chunk reader
+- [x] LSB extraction and embedding for PNG and BMP
+- [x] EXIF and PNG chunk reader
 - ZIP and PDF metadata inspector
-- Detect appended data after file end markers
+- [x] Detect appended data after file end markers
 
 ## v0.4: web and network
-- JWT secret brute force from a wordlist
-- HTTP header security audit
+- [x] JWT secret brute force from a wordlist
+- [x] HTTP header security audit
 - URL and HTML entity decoding with nested layers
-- UDP scan and banner grabbing for `portscan`
+- [x] Banner grabbing for `portscan`
+- UDP scan for `portscan`
 
 ## v0.5: quality of life
-- `--json` output for every command
-- Shell completion scripts
+- `--json` output for every command (done for 8 of them)
+- [x] Shell completion scripts (bash, zsh)
 - Chain commands with pipes: `ctfkit decode auto | ctfkit ...`
 - Publish to PyPI
 - Type hints and mypy in CI
