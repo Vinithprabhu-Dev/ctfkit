@@ -1,5 +1,7 @@
 """Score how much a piece of text looks like English. Used by the crackers."""
 
+import re
+
 # Approximate relative frequency of letters in English text, plus space.
 _FREQ = {
     " ": 18.3, "e": 10.2, "t": 7.5, "a": 6.5, "o": 6.2, "i": 5.7, "n": 5.7,
@@ -29,3 +31,26 @@ def score_text(data):
         else:
             total -= 12.0
     return total / len(data)
+
+
+_COMMON_BIGRAMS = frozenset(
+    "th he in er an re on at en nd ti es or te of ed is it al ar st to nt ng se "
+    "ha as ou io le ve co me de hi ri ro ic ne ea ra ce li ch ll be ma si om ur".split()
+)
+
+
+def bigram_score(data):
+    """Fraction of letter pairs inside words that are common English bigrams.
+
+    score_text only looks at single letters, so it cannot tell a transposed
+    text from the original. This can. Pairs are taken within words only, so
+    scrambled spacing does not help a wrong guess. Result is 0.0 to 1.0.
+    """
+    if isinstance(data, bytes):
+        data = data.decode("utf-8", errors="replace")
+    total = hits = 0
+    for word in re.findall(r"[a-z]+", data.lower()):
+        for pair in zip(word, word[1:]):
+            total += 1
+            hits += "".join(pair) in _COMMON_BIGRAMS
+    return hits / total if total else 0.0
