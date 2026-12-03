@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.1
+- `grid`: Playfair and Polybius square ciphers.
+
 ## 0.5.0
 - New command: pdfinfo.
 - `--json` for convert, zipinfo, headeraudit and pdfinfo.
