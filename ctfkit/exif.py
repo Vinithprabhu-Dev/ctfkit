@@ -2,6 +2,8 @@
 
 import struct
 
+from . import output
+
 TAGS = {
     0x010F: "Make", 0x0110: "Model", 0x0112: "Orientation", 0x0131: "Software",
     0x0132: "DateTime", 0x013B: "Artist", 0x8298: "Copyright",
@@ -89,6 +91,9 @@ def parse(data):
 def _run(args):
     with open(args.file, "rb") as handle:
         info = parse(handle.read())
+    if args.json:
+        output.dump(info)
+        return 0 if info else 1
     if not info:
         print("no EXIF data")
         return 1
@@ -103,4 +108,5 @@ def _run(args):
 def register(sub):
     p = sub.add_parser("exif", help="read JPEG EXIF metadata and GPS position")
     p.add_argument("file")
+    output.add_json_flag(p)
     p.set_defaults(func=_run)
