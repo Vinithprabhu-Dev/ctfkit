@@ -21,6 +21,7 @@ TOOL_MODULES = [
     "passcheck",
     "freq",
     "hexdump",
+    "morse",
 ]
 
 
