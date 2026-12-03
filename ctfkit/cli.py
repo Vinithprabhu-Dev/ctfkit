@@ -22,6 +22,7 @@ TOOL_MODULES = [
     "freq",
     "hexdump",
     "morse",
+    "bacon",
 ]
 
 
