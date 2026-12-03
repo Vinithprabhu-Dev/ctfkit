@@ -11,6 +11,7 @@ TOOL_MODULES = [
     "encoding",
     "classical",
     "xorcrypt",
+    "hashid",
 ]
 
 
