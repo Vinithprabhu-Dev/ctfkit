@@ -1,0 +1,91 @@
+"""Transposition ciphers: rail fence and columnar."""
+
+from .scoring import bigram_score, score_text
+
+
+def _rail_pattern(length, rails):
+    """Rail index for each position along the zigzag."""
+    if rails < 2:
+        raise ValueError("rails must be at least 2")
+    cycle = 2 * (rails - 1)
+    return [min(i % cycle, cycle - i % cycle) for i in range(length)]
+
+
+def railfence_encrypt(text, rails):
+    pattern = _rail_pattern(len(text), rails)
+    order = sorted(range(len(text)), key=lambda i: (pattern[i], i))
+    return "".join(text[i] for i in order)
+
+
+def railfence_decrypt(text, rails):
+    pattern = _rail_pattern(len(text), rails)
+    order = sorted(range(len(text)), key=lambda i: (pattern[i], i))
+    out = [""] * len(text)
+    for char, position in zip(text, order):
+        out[position] = char
+    return "".join(out)
+
+
+def railfence_bruteforce(text, max_rails=12):
+    """Try 2..max_rails. Returns [(rails, plaintext, score)] best first."""
+    results = []
+    for rails in range(2, min(max_rails, max(2, len(text) - 1)) + 1):
+        plain = railfence_decrypt(text, rails)
+        results.append((rails, plain, score_text(plain) + 20 * bigram_score(plain)))
+    results.sort(key=lambda item: item[2], reverse=True)
+    return results
+
+
+def _column_order(key):
+    if not key:
+        raise ValueError("key must not be empty")
+    return sorted(range(len(key)), key=lambda i: (key[i], i))
+
+
+def columnar_encrypt(text, key, pad="x"):
+    """Write text in rows under the key, read columns in alphabetical key order."""
+    order = _column_order(key)
+    width = len(key)
+    text += pad * (-len(text) % width)
+    return "".join(text[col::width] for col in order)
+
+
+def columnar_decrypt(text, key):
+    order = _column_order(key)
+    width = len(key)
+    if len(text) % width:
+        raise ValueError("ciphertext length must be a multiple of the key length")
+    rows = len(text) // width
+    columns = {}
+    for n, col in enumerate(order):
+        columns[col] = text[n * rows:(n + 1) * rows]
+    return "".join(columns[c][r] for r in range(rows) for c in range(width))
+
+
+def _run_rail(args):
+    if args.brute:
+        for rails, plain, score in railfence_bruteforce(args.text)[: args.top]:
+            print("%2d  %6.2f  %s" % (rails, score, plain))
+        return 0
+    func = railfence_decrypt if args.decrypt else railfence_encrypt
+    print(func(args.text, args.rails))
+
+
+def _run_columnar(args):
+    func = columnar_decrypt if args.decrypt else columnar_encrypt
+    print(func(args.text, args.key))
+
+
+def register(sub):
+    r = sub.add_parser("railfence", help="rail fence cipher, with brute force")
+    r.add_argument("text")
+    r.add_argument("-r", "--rails", type=int, default=3)
+    r.add_argument("-d", "--decrypt", action="store_true")
+    r.add_argument("-b", "--brute", action="store_true")
+    r.add_argument("--top", type=int, default=3)
+    r.set_defaults(func=_run_rail)
+    c = sub.add_parser("columnar", help="columnar transposition cipher")
+    c.add_argument("key")
+    c.add_argument("text")
+    c.add_argument("-d", "--decrypt", action="store_true")
+    c.set_defaults(func=_run_columnar)
