@@ -29,6 +29,7 @@ TOOL_MODULES = [
     "exif",
     "lsb",
     "headeraudit",
+    "completion",
 ]
 
 
