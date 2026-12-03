@@ -1,6 +1,6 @@
 import unittest
 
-from ctfkit.scoring import score_text
+from ctfkit.scoring import bigram_score, score_text
 
 
 class ScoreTextTests(unittest.TestCase):
@@ -15,6 +15,17 @@ class ScoreTextTests(unittest.TestCase):
 
     def test_accepts_str_and_bytes(self):
         self.assertEqual(score_text("hello world"), score_text(b"hello world"))
+
+
+class BigramScoreTests(unittest.TestCase):
+    def test_english_beats_shuffled_letters(self):
+        self.assertGreater(bigram_score("the other thing is in there"), bigram_score("hte ohter tihng si ni htere"))
+
+    def test_short_input(self):
+        self.assertEqual(bigram_score("a"), 0.0)
+
+    def test_range(self):
+        self.assertTrue(0.0 <= bigram_score("hello world") <= 1.0)
 
 
 if __name__ == "__main__":
