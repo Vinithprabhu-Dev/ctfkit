@@ -31,6 +31,7 @@ TOOL_MODULES = [
     "headeraudit",
     "completion",
     "rsa",
+    "cyclic",
 ]
 
 
