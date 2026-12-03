@@ -9,7 +9,7 @@ def _subcommands(parser):
         if isinstance(action, argparse._SubParsersAction):
             result = {}
             for name, sub in action.choices.items():
-                options = []
+                options: list[str] = []
                 for opt in sub._actions:
                     options.extend(o for o in opt.option_strings if o.startswith("--"))
                 result[name] = sorted(set(options))

@@ -13,7 +13,7 @@ TOP_PORTS = [21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143, 443, 445, 993, 995
 
 def parse_ports(spec):
     """Parse '22,80,8000-8010' into a sorted list of unique ports."""
-    ports = set()
+    ports: set[int] = set()
     for chunk in spec.split(","):
         chunk = chunk.strip()
         if not chunk:

@@ -32,7 +32,7 @@ def unwrap(text, max_layers=MAX_LAYERS):
     At each layer the most English-looking result wins. Stops when nothing
     decodes to printable text, or when the text looks like a CTF flag.
     """
-    layers = []
+    layers: list[str] = []
     for _ in range(max_layers):
         if "{" in text and text.rstrip().endswith("}") and layers:
             break
