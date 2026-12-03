@@ -21,7 +21,10 @@ Or `pip install .` to get a `ctfkit` command. Needs Python 3.10 or newer.
 | --- | --- |
 | `encode` / `decode` | base64, base32, base58, base85, hex, url, rot13, binary. `decode auto` tries them all |
 | `caesar` | Caesar cipher, `--brute` ranks all shifts by how English they look |
-| `atbash`, `vigenere` | Classical ciphers |
+| `atbash`, `vigenere`, `affine` | Classical ciphers, `affine --brute` tries every key |
+| `vigenere-crack` | Recover a Vigenere key from ciphertext alone |
+| `railfence`, `columnar` | Transposition ciphers, `railfence --brute` ranks rail counts |
+| `morse`, `bacon` | Morse code and Bacon cipher |
 | `xor` | XOR with a key, crack single-byte and repeating-key XOR |
 | `freq` | Letter frequencies and index of coincidence |
 | `hashid` | Guess a hash type from its format and length |
