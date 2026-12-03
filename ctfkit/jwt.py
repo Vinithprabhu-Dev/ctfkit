@@ -2,6 +2,8 @@
 
 import base64
 import binascii
+import hashlib
+import hmac
 import json
 import time
 
@@ -50,6 +52,43 @@ def audit(header, payload, signature, now=None):
     return warnings
 
 
+_HMAC_ALGS = {"HS256": hashlib.sha256, "HS384": hashlib.sha384, "HS512": hashlib.sha512}
+
+
+def signing_input(token):
+    """The 'header.payload' part that the signature covers."""
+    return token.strip().rsplit(".", 1)[0].encode("ascii")
+
+
+def check_secret(token, secret):
+    """True if `secret` (bytes) produces the token's HMAC signature."""
+    header, _, signature = decode(token)
+    digest = _HMAC_ALGS.get(str(header.get("alg", "")).upper())
+    if digest is None:
+        raise ValueError("only HS256, HS384 and HS512 tokens can be brute forced")
+    expected = hmac.new(secret, signing_input(token), digest).digest()
+    return hmac.compare_digest(expected, signature)
+
+
+def crack_secret(token, wordlist_path):
+    """Return the secret from the wordlist that signs the token, or None."""
+    with open(wordlist_path, "rb") as handle:
+        for line in handle:
+            word = line.rstrip(b"\r\n")
+            if check_secret(token, word):
+                return word.decode("utf-8", errors="replace")
+    return None
+
+
+def _run_crack(args):
+    secret = crack_secret(args.token, args.wordlist)
+    if secret is None:
+        print("secret not in %s" % args.wordlist)
+        return 1
+    print("secret: %s" % secret)
+    return 0
+
+
 def _run(args):
     header, payload, signature = decode(args.token)
     print("header:  %s" % json.dumps(header, sort_keys=True))
@@ -64,3 +103,7 @@ def register(sub):
     p = sub.add_parser("jwt", help="decode a JWT and flag common weaknesses")
     p.add_argument("token")
     p.set_defaults(func=_run)
+    c = sub.add_parser("jwtcrack", help="brute force an HS256/384/512 JWT secret with a wordlist")
+    c.add_argument("token")
+    c.add_argument("wordlist")
+    c.set_defaults(func=_run_crack)
