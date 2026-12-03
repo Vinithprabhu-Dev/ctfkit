@@ -17,6 +17,7 @@ TOOL_MODULES = [
     "binstrings",
     "jwt",
     "magic",
+    "portscan",
 ]
 
 
