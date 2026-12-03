@@ -28,6 +28,7 @@ TOOL_MODULES = [
     "appended",
     "exif",
     "lsb",
+    "headeraudit",
 ]
 
 
