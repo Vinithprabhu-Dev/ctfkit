@@ -1,5 +1,7 @@
 """Convert between numbers and text in the bases CTF challenges use."""
 
+from . import output
+
 BASES = {"bin": 2, "oct": 8, "dec": 10, "hex": 16}
 
 
@@ -51,6 +53,9 @@ def _run(args):
         value = text_to_number(args.value)
     else:
         value = parse_number(args.value, args.base)
+    if args.json:
+        output.dump(all_forms(value))
+        return 0
     for name, form in all_forms(value).items():
         print("%-4s %s" % (name, form))
 
@@ -60,4 +65,5 @@ def register(sub):
     p.add_argument("value")
     p.add_argument("-b", "--base", choices=sorted(BASES), default="dec", help="base of the input")
     p.add_argument("-t", "--text", action="store_true", help="treat the input as text")
+    output.add_json_flag(p)
     p.set_defaults(func=_run)
