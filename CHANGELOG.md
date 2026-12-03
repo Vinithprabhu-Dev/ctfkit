@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+- New command: pdfinfo.
+- `--json` for convert, zipinfo, headeraudit and pdfinfo.
+- mypy runs in CI; fixed the annotation gaps it found.
+
 ## 0.4.0
 - Crypto: rsa (Fermat, Wiener, small-e, common modulus, decrypt).
 - Pwn: cyclic de Bruijn patterns and offset finder.
