@@ -19,6 +19,7 @@ TOOL_MODULES = [
     "magic",
     "portscan",
     "passcheck",
+    "freq",
 ]
 
 
