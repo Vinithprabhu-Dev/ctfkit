@@ -2,6 +2,8 @@
 
 import re
 
+from . import output
+
 _HEX = re.compile(r"^[0-9a-fA-F]+$")
 
 _PREFIXED = [
@@ -37,6 +39,9 @@ def identify(value):
 
 
 def _run(args):
+    if args.json:
+        output.dump({v: identify(v) for v in args.hashes})
+        return 0
     for value in args.hashes:
         names = identify(value)
         print("%s: %s" % (value, ", ".join(names) if names else "unknown"))
@@ -46,4 +51,5 @@ def _run(args):
 def register(sub):
     p = sub.add_parser("hashid", help="guess the type of a hash")
     p.add_argument("hashes", nargs="+")
+    output.add_json_flag(p)
     p.set_defaults(func=_run)
