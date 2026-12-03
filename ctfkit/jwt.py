@@ -7,6 +7,8 @@ import hmac
 import json
 import time
 
+from . import output
+
 
 def _b64url(part):
     try:
@@ -91,6 +93,11 @@ def _run_crack(args):
 
 def _run(args):
     header, payload, signature = decode(args.token)
+    if args.json:
+        output.dump({"header": header, "payload": payload,
+                     "signature_bytes": len(signature),
+                     "warnings": audit(header, payload, signature)})
+        return 0
     print("header:  %s" % json.dumps(header, sort_keys=True))
     print("payload: %s" % json.dumps(payload, sort_keys=True))
     print("signature: %d bytes" % len(signature))
@@ -102,6 +109,7 @@ def _run(args):
 def register(sub):
     p = sub.add_parser("jwt", help="decode a JWT and flag common weaknesses")
     p.add_argument("token")
+    output.add_json_flag(p)
     p.set_defaults(func=_run)
     c = sub.add_parser("jwtcrack", help="brute force an HS256/384/512 JWT secret with a wordlist")
     c.add_argument("token")
