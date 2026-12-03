@@ -65,6 +65,28 @@ def grab_banner(host, port, timeout=2.0, probe=b"", max_bytes=256):
     return data.decode("latin-1").strip()
 
 
+def probe_udp(host, port, timeout=1.0, payload=b"\x00", max_bytes=512):
+    """Send one datagram and report what came back.
+
+    Returns "open" if a reply arrived, "closed" if the host sent an ICMP
+    port unreachable, and "open|filtered" if nothing came back. UDP cannot
+    tell an open port from a silent or filtered one, so the last state is honest.
+    """
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.settimeout(timeout)
+        try:
+            sock.connect((host, port))
+            sock.send(payload)
+            sock.recv(max_bytes)
+        except socket.timeout:
+            return "open|filtered"
+        except ConnectionRefusedError:
+            return "closed"
+        except OSError:
+            return "open|filtered"
+    return "open"
+
+
 def scan(host, ports, timeout=1.0, workers=100):
     """Return the sorted list of open ports."""
     with ThreadPoolExecutor(max_workers=workers) as pool:
