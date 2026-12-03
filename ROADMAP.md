@@ -3,11 +3,11 @@
 Each item is tracked as a GitHub issue. Ideas are grouped by milestone.
 
 ## v0.2: more crypto helpers
-- Base58 and Base85 in `encode` / `decode`
-- Morse code and Bacon cipher
-- Rail fence and columnar transposition ciphers
-- Vigenere key recovery from ciphertext (Kasiski and IoC)
-- Affine cipher with brute force
+- [x] Base58 and Base85 in `encode` / `decode`
+- [x] Morse code and Bacon cipher
+- [x] Rail fence and columnar transposition ciphers
+- [x] Vigenere key recovery from ciphertext (index of coincidence)
+- [x] Affine cipher with brute force
 
 ## v0.3: forensics
 - `stego` helpers: LSB extraction from PNG and BMP
