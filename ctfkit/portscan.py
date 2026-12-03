@@ -94,9 +94,25 @@ def scan(host, ports, timeout=1.0, workers=100):
     return [port for port, is_open in zip(ports, results) if is_open]
 
 
+def _run_udp(args, address, ports):
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        states = list(pool.map(lambda p: probe_udp(address, p, args.timeout), ports))
+    rows = [(port, state) for port, state in zip(ports, states) if state != "closed"]
+    if args.json:
+        output.dump({"host": args.host, "address": address, "protocol": "udp",
+                     "scanned": len(ports), "results": [{"port": p, "state": s} for p, s in rows]})
+        return 0
+    print("probing %s (%s), %d UDP ports" % (args.host, address, len(ports)))
+    for port, state in rows:
+        print("%5d/udp  %s" % (port, state))
+    return 0
+
+
 def _run(args):
     ports = TOP_PORTS if args.ports == "top" else parse_ports(args.ports)
     address = socket.gethostbyname(args.host)
+    if args.udp:
+        return _run_udp(args, address, ports)
     open_ports = scan(address, ports, args.timeout, args.workers)
     if args.json:
         results = []
@@ -127,6 +143,7 @@ def register(sub):
     p.add_argument("-p", "--ports", default="top", help="'top', or a list like 22,80,8000-8100")
     p.add_argument("-t", "--timeout", type=float, default=1.0)
     p.add_argument("-B", "--banner", action="store_true", help="read a service banner from open ports")
+    p.add_argument("-u", "--udp", action="store_true", help="probe UDP instead of TCP")
     p.add_argument("-w", "--workers", type=int, default=100)
     output.add_json_flag(p)
     p.set_defaults(func=_run)
