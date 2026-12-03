@@ -1,5 +1,7 @@
 """Identify file types from their magic bytes."""
 
+from . import output
+
 SIGNATURES = [
     (b"\x89PNG\r\n\x1a\n", 0, "PNG image"),
     (b"\xff\xd8\xff", 0, "JPEG image"),
@@ -34,15 +36,22 @@ def identify(data):
 
 
 def _run(args):
+    results = {}
     for path in args.files:
         with open(path, "rb") as handle:
             head = handle.read(512)
         matches = identify(head)
+        results[path] = matches
+        if args.json:
+            continue
         print("%s: %s" % (path, "; ".join(matches) if matches else "unknown"))
+    if args.json:
+        output.dump(results)
     return 0
 
 
 def register(sub):
     p = sub.add_parser("filetype", help="identify files by magic bytes")
     p.add_argument("files", nargs="+")
+    output.add_json_flag(p)
     p.set_defaults(func=_run)
