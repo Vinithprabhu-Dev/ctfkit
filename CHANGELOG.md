@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+- Forensics: pngchunks, exif, appended, lsb, lsbhide.
+- Web and network: headeraudit, jwtcrack, banner grabbing in portscan.
+- `--json` output for hashid, jwt, entropy, filetype, exif, passcheck, portscan, appended.
+- bash and zsh completion.
+
 ## 0.2.0
 - base58 and base85 in encode/decode.
 - New commands: morse, bacon, railfence, columnar, affine, vigenere-crack.
