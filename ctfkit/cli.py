@@ -13,6 +13,7 @@ TOOL_MODULES = [
     "xorcrypt",
     "hashid",
     "hashing",
+    "entropy",
 ]
 
 
