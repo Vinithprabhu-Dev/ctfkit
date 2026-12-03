@@ -52,6 +52,33 @@ def extract(image, channels="rgb", bits=1, by_column=False, lsb_first=False):
     return bytes(out)
 
 
+def embed(image, message, channels="rgb"):
+    """Hide message bytes in the lowest bit of each channel, row by row, MSB first.
+
+    Matches what extract() reads with its defaults. Returns a new Image.
+    """
+    if not channels or set(channels) - set(CHANNEL_INDEX):
+        raise ValueError("channels must be letters from r, g, b, a")
+    wanted = [CHANNEL_INDEX[c] for c in channels]
+    if max(wanted) >= image.channels:
+        raise ValueError("image does not have all the requested channels")
+    capacity = image.width * image.height * len(wanted) // 8
+    if len(message) > capacity:
+        raise ValueError("message is %d bytes but the image only holds %d" % (len(message), capacity))
+    bits = [(byte >> i) & 1 for byte in message for i in range(7, -1, -1)]
+    rows = [bytearray(r) for r in image.rows]
+    k = 0
+    for y in range(image.height):
+        for x in range(image.width):
+            for idx in wanted:
+                if k >= len(bits):
+                    return pixels.Image(image.width, image.height, image.channels, rows)
+                pos = x * image.channels + idx
+                rows[y][pos] = (rows[y][pos] & 0xFE) | bits[k]
+                k += 1
+    return pixels.Image(image.width, image.height, image.channels, rows)
+
+
 def printable_prefix(data, minimum=4):
     """Return the leading run of printable ASCII if it is at least `minimum` long."""
     end = 0
@@ -86,6 +113,15 @@ def _run(args):
     sys.stdout.buffer.write(data)
 
 
+def _run_hide(args):
+    with open(args.file, "rb") as handle:
+        image = pixels.load(handle.read())
+    hidden = embed(image, args.message.encode("utf-8"), args.channels)
+    with open(args.output, "wb") as out:
+        out.write(pixels.encode_png(hidden))
+    print("wrote %s" % args.output)
+
+
 def register(sub):
     p = sub.add_parser("lsb", help="extract LSB-hidden data from PNG or BMP images")
     p.add_argument("file")
@@ -96,3 +132,9 @@ def register(sub):
     p.add_argument("-n", "--length", type=int, default=0, help="only output the first N bytes")
     p.add_argument("--scan", action="store_true", help="try common layouts and show printable results")
     p.set_defaults(func=_run)
+    h = sub.add_parser("lsbhide", help="hide a message in the LSBs of a PNG or BMP, write a PNG")
+    h.add_argument("file")
+    h.add_argument("message")
+    h.add_argument("-o", "--output", required=True)
+    h.add_argument("-c", "--channels", default="rgb")
+    h.set_defaults(func=_run_hide)
