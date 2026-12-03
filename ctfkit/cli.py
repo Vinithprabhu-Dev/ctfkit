@@ -18,6 +18,7 @@ TOOL_MODULES = [
     "jwt",
     "magic",
     "portscan",
+    "passcheck",
 ]
 
 
