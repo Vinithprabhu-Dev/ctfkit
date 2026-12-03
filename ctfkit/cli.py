@@ -33,6 +33,7 @@ TOOL_MODULES = [
     "rsa",
     "cyclic",
     "convert",
+    "unwrap",
 ]
 
 
