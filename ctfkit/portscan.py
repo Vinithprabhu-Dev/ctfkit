@@ -3,6 +3,8 @@
 import socket
 from concurrent.futures import ThreadPoolExecutor
 
+HTTP_PORTS = (80, 8000, 8080, 8443)
+HTTP_PROBE = b"HEAD / HTTP/1.0\r\n\r\n"
 TOP_PORTS = [21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143, 443, 445, 993, 995,
              1433, 1723, 3306, 3389, 5432, 5900, 6379, 8000, 8080, 8443, 9200, 27017]
 
@@ -44,6 +46,23 @@ def service_name(port):
         return "unknown"
 
 
+def grab_banner(host, port, timeout=2.0, probe=b"", max_bytes=256):
+    """Connect and return whatever the service says first, or "" if it stays silent.
+
+    Many services (SSH, FTP, SMTP) announce themselves. For others, pass a
+    probe such as b"HEAD / HTTP/1.0\\r\\n\\r\\n" to provoke a reply.
+    """
+    try:
+        with socket.create_connection((host, port), timeout=timeout) as conn:
+            conn.settimeout(timeout)
+            if probe:
+                conn.sendall(probe)
+            data = conn.recv(max_bytes)
+    except OSError:
+        return ""
+    return data.decode("latin-1").strip()
+
+
 def scan(host, ports, timeout=1.0, workers=100):
     """Return the sorted list of open ports."""
     with ThreadPoolExecutor(max_workers=workers) as pool:
@@ -57,7 +76,13 @@ def _run(args):
     print("scanning %s (%s), %d ports" % (args.host, address, len(ports)))
     open_ports = scan(address, ports, args.timeout, args.workers)
     for port in open_ports:
-        print("%5d/tcp  open  %s" % (port, service_name(port)))
+        line = "%5d/tcp  open  %s" % (port, service_name(port))
+        if args.banner:
+            probe = HTTP_PROBE if port in HTTP_PORTS else b""
+            banner = grab_banner(address, port, args.timeout, probe)
+            if banner:
+                line += "  | " + banner.splitlines()[0][:80]
+        print(line)
     print("%d open" % len(open_ports))
     return 0
 
@@ -67,5 +92,6 @@ def register(sub):
     p.add_argument("host")
     p.add_argument("-p", "--ports", default="top", help="'top', or a list like 22,80,8000-8100")
     p.add_argument("-t", "--timeout", type=float, default=1.0)
+    p.add_argument("-B", "--banner", action="store_true", help="read a service banner from open ports")
     p.add_argument("-w", "--workers", type=int, default=100)
     p.set_defaults(func=_run)
