@@ -14,6 +14,7 @@ TOOL_MODULES = [
     "hashid",
     "hashing",
     "entropy",
+    "binstrings",
 ]
 
 
