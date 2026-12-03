@@ -24,6 +24,7 @@ TOOL_MODULES = [
     "morse",
     "bacon",
     "transposition",
+    "pngchunks",
 ]
 
 
