@@ -3,6 +3,8 @@
 import socket
 from concurrent.futures import ThreadPoolExecutor
 
+from . import output
+
 HTTP_PORTS = (80, 8000, 8080, 8443)
 HTTP_PROBE = b"HEAD / HTTP/1.0\r\n\r\n"
 TOP_PORTS = [21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143, 443, 445, 993, 995,
@@ -73,8 +75,18 @@ def scan(host, ports, timeout=1.0, workers=100):
 def _run(args):
     ports = TOP_PORTS if args.ports == "top" else parse_ports(args.ports)
     address = socket.gethostbyname(args.host)
-    print("scanning %s (%s), %d ports" % (args.host, address, len(ports)))
     open_ports = scan(address, ports, args.timeout, args.workers)
+    if args.json:
+        results = []
+        for port in open_ports:
+            probe = HTTP_PROBE if port in HTTP_PORTS else b""
+            entry = {"port": port, "service": service_name(port)}
+            if args.banner:
+                entry["banner"] = grab_banner(address, port, args.timeout, probe)
+            results.append(entry)
+        output.dump({"host": args.host, "address": address, "scanned": len(ports), "open": results})
+        return 0
+    print("scanning %s (%s), %d ports" % (args.host, address, len(ports)))
     for port in open_ports:
         line = "%5d/tcp  open  %s" % (port, service_name(port))
         if args.banner:
@@ -94,4 +106,5 @@ def register(sub):
     p.add_argument("-t", "--timeout", type=float, default=1.0)
     p.add_argument("-B", "--banner", action="store_true", help="read a service banner from open ports")
     p.add_argument("-w", "--workers", type=int, default=100)
+    output.add_json_flag(p)
     p.set_defaults(func=_run)
