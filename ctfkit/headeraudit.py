@@ -3,6 +3,8 @@
 import urllib.error
 import urllib.request
 
+from . import output
+
 # (header, why it matters)
 EXPECTED = [
     ("Strict-Transport-Security", "forces HTTPS on later visits"),
@@ -57,17 +59,23 @@ def fetch_headers(url, timeout=10.0):
 
 def _run(args):
     status, headers, final = fetch_headers(args.url, args.timeout)
-    print("%s -> HTTP %d" % (final, status))
     findings = audit(headers, final.lower().startswith("https://"))
+    failed = any(level in ("missing", "weak") for level, _ in findings)
+    if args.json:
+        output.dump({"url": final, "status": status, "failed": failed,
+                     "findings": [{"level": l, "message": m} for l, m in findings]})
+        return 1 if failed else 0
+    print("%s -> HTTP %d" % (final, status))
     for level, message in findings:
         print("[%s] %s" % (level, message))
     if not findings:
         print("no issues found")
-    return 1 if any(level in ("missing", "weak") for level, _ in findings) else 0
+    return 1 if failed else 0
 
 
 def register(sub):
     p = sub.add_parser("headeraudit", help="audit a site's HTTP security headers (authorised targets only)")
     p.add_argument("url")
     p.add_argument("-t", "--timeout", type=float, default=10.0)
+    output.add_json_flag(p)
     p.set_defaults(func=_run)
