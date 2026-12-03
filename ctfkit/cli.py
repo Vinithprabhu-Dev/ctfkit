@@ -10,6 +10,7 @@ from . import __version__
 TOOL_MODULES = [
     "encoding",
     "classical",
+    "xorcrypt",
 ]
 
 
