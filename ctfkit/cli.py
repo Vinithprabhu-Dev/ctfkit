@@ -27,6 +27,7 @@ TOOL_MODULES = [
     "pngchunks",
     "appended",
     "exif",
+    "lsb",
 ]
 
 
