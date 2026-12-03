@@ -33,6 +33,14 @@ class EncodingTests(unittest.TestCase):
     def test_auto_skips_unprintable(self):
         self.assertNotIn("hex", [s for s, _ in encoding.decode_auto("ff00fe01")])
 
+    def test_auto_ignores_rot13_noise(self):
+        schemes = [s for s, _ in encoding.decode_auto("ZmxhZ3tleGFtcGxlfQ==")]
+        self.assertNotIn("rot13", schemes)
+
+    def test_auto_keeps_real_rot13(self):
+        found = dict(encoding.decode_auto("Uryyb jbeyq, guvf vf frperg"))
+        self.assertEqual(found["rot13"], b"Hello world, this is secret")
+
 
 if __name__ == "__main__":
     unittest.main()
