@@ -19,7 +19,7 @@ Or `pip install .` to get a `ctfkit` command. Needs Python 3.9 or newer.
 
 | Command | What it does |
 | --- | --- |
-| `encode` / `decode` | base64, base32, hex, url, rot13, binary. `decode auto` tries them all |
+| `encode` / `decode` | base64, base32, base58, base85, hex, url, rot13, binary. `decode auto` tries them all |
 | `caesar` | Caesar cipher, `--brute` ranks all shifts by how English they look |
 | `atbash`, `vigenere` | Classical ciphers |
 | `xor` | XOR with a key, crack single-byte and repeating-key XOR |
