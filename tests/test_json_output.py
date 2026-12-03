@@ -44,5 +44,37 @@ class JsonOutputTests(unittest.TestCase):
         self.assertEqual(data[handle.name], ["ELF executable"])
 
 
+class MoreJsonTests(unittest.TestCase):
+    def test_passcheck(self):
+        _, data = run_json("passcheck", "--json", "password")
+        self.assertEqual(data["rating"], "very weak")
+        self.assertEqual(data["length"], 8)
+
+    def test_portscan_local_listener(self):
+        import socket
+        server = socket.socket()
+        self.addCleanup(server.close)
+        server.bind(("127.0.0.1", 0))
+        server.listen(1)
+        port = server.getsockname()[1]
+        _, data = run_json("portscan", "--json", "127.0.0.1", "-p", str(port), "-t", "0.5")
+        self.assertEqual([e["port"] for e in data["open"]], [port])
+
+    def test_appended(self):
+        from tests.pngfixtures import make_png
+        with tempfile.NamedTemporaryFile(delete=False) as handle:
+            handle.write(make_png(1, 1, [b"\x00\x00\x00"]) + b"extra")
+        self.addCleanup(os.unlink, handle.name)
+        _, data = run_json("appended", "--json", handle.name)
+        self.assertEqual((data["format"], data["trailing_bytes"]), ("PNG", 5))
+
+    def test_exif_without_data_returns_failure_code(self):
+        with tempfile.NamedTemporaryFile(delete=False) as handle:
+            handle.write(b"\xff\xd8\xff\xe0\x00\x04\x00\x00\xff\xd9")
+        self.addCleanup(os.unlink, handle.name)
+        code, data = run_json("exif", "--json", handle.name)
+        self.assertEqual((code, data), (1, {}))
+
+
 if __name__ == "__main__":
     unittest.main()
