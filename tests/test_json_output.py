@@ -21,6 +21,28 @@ def b64(obj):
 
 
 class JsonOutputTests(unittest.TestCase):
+    def test_convert(self):
+        _, data = run_json("convert", "--json", "255")
+        self.assertEqual(data["hex"], "0xff")
+
+    def test_zipinfo(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "a.zip")
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("a.txt", "x")
+                archive.comment = b"note"
+            _, data = run_json("zipinfo", "--json", path)
+        self.assertEqual(data["findings"], ["archive comment: b'note'"])
+
+    def test_headeraudit(self):
+        from unittest import mock
+        with mock.patch("ctfkit.headeraudit.fetch_headers", return_value=(200, {}, "https://example.test/")):
+            code, data = run_json("headeraudit", "--json", "https://example.test/")
+        self.assertEqual(code, 1)
+        self.assertTrue(data["failed"])
+        self.assertEqual(data["status"], 200)
+
     def test_hashid(self):
         _, data = run_json("hashid", "--json", "5d41402abc4b2a76b9719d911017c592")
         self.assertEqual(data["5d41402abc4b2a76b9719d911017c592"][0], "MD5")
