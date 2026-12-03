@@ -2,6 +2,8 @@
 
 import struct
 
+from . import output
+
 LOCAL_SIG = b"PK\x03\x04"
 CENTRAL_SIG = b"PK\x01\x02"
 EOCD_SIG = b"PK\x05\x06"
@@ -81,6 +83,9 @@ def _run(args):
     with open(args.file, "rb") as handle:
         data = handle.read()
     findings = inspect(data)
+    if args.json:
+        output.dump({"file": args.file, "findings": findings})
+        return 0
     for line in findings:
         print(line)
     if not findings:
@@ -91,4 +96,5 @@ def _run(args):
 def register(sub):
     p = sub.add_parser("zipinfo", help="find hidden data and oddities in a ZIP archive")
     p.add_argument("file")
+    output.add_json_flag(p)
     p.set_defaults(func=_run)
