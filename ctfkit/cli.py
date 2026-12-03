@@ -23,6 +23,7 @@ TOOL_MODULES = [
     "hexdump",
     "morse",
     "bacon",
+    "transposition",
 ]
 
 
