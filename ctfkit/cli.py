@@ -8,6 +8,7 @@ from . import __version__
 
 # Tool modules, in the order they show up in --help.
 TOOL_MODULES = [
+    "encoding",
 ]
 
 
