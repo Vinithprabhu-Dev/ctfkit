@@ -12,7 +12,7 @@ Each item is tracked as a GitHub issue. Ideas are grouped by milestone.
 ## v0.3: forensics
 - [x] LSB extraction and embedding for PNG and BMP
 - [x] EXIF and PNG chunk reader
-- [x] ZIP metadata inspector (PDF still open)
+- [x] ZIP and PDF metadata inspectors
 - [x] Detect appended data after file end markers
 
 ## v0.4: web and network
@@ -23,11 +23,11 @@ Each item is tracked as a GitHub issue. Ideas are grouped by milestone.
 - [x] UDP scan for `portscan`
 
 ## v0.5: quality of life
-- `--json` output for every command (done for 8 of them)
+- `--json` output for every command (done for 12 of them)
 - [x] Shell completion scripts (bash, zsh)
 - Chain commands with pipes: `ctfkit decode auto | ctfkit ...`
 - Publish to PyPI
-- Type hints and mypy in CI
+- [x] mypy in CI (full type hints still open)
 
 ## Always
 - Every tool ships with unit tests.
