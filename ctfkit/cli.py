@@ -34,6 +34,7 @@ TOOL_MODULES = [
     "cyclic",
     "convert",
     "unwrap",
+    "zipinfo",
 ]
 
 
