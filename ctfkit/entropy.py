@@ -4,6 +4,8 @@ import math
 import sys
 from collections import Counter
 
+from . import output
+
 BLOCK_SIZE = 256
 HIGH_ENTROPY = 7.2
 
@@ -38,6 +40,12 @@ def _run(args):
     else:
         data = sys.stdin.buffer.read()
     value = shannon(data)
+    if args.json:
+        result = {"bytes": len(data), "entropy": value, "verdict": verdict(value)}
+        if args.blocks:
+            result["blocks"] = [{"offset": o, "entropy": e} for o, e in block_entropy(data, args.block_size)]
+        output.dump(result)
+        return 0
     print("%.4f bits/byte  %s" % (value, verdict(value)))
     if args.blocks:
         for offset, ent in block_entropy(data, args.block_size):
@@ -51,4 +59,5 @@ def register(sub):
     p.add_argument("-f", "--file")
     p.add_argument("--blocks", action="store_true", help="show entropy per block")
     p.add_argument("--block-size", type=int, default=BLOCK_SIZE)
+    output.add_json_flag(p)
     p.set_defaults(func=_run)
