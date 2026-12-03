@@ -12,15 +12,15 @@ Each item is tracked as a GitHub issue. Ideas are grouped by milestone.
 ## v0.3: forensics
 - [x] LSB extraction and embedding for PNG and BMP
 - [x] EXIF and PNG chunk reader
-- ZIP and PDF metadata inspector
+- [x] ZIP metadata inspector (PDF still open)
 - [x] Detect appended data after file end markers
 
 ## v0.4: web and network
 - [x] JWT secret brute force from a wordlist
 - [x] HTTP header security audit
-- URL and HTML entity decoding with nested layers
+- [x] URL and HTML entity decoding with nested layers
 - [x] Banner grabbing for `portscan`
-- UDP scan for `portscan`
+- [x] UDP scan for `portscan`
 
 ## v0.5: quality of life
 - `--json` output for every command (done for 8 of them)
