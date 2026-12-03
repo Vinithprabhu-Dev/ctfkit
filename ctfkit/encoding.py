@@ -5,6 +5,8 @@ import binascii
 import codecs
 import urllib.parse
 
+from .scoring import score_text
+
 SCHEMES = ("base64", "base32", "hex", "url", "rot13", "binary")
 
 
@@ -69,8 +71,13 @@ def decode_auto(text):
             continue
         if scheme != "rot13" and out == text.encode("utf-8"):
             continue
-        if _is_printable(out):
-            results.append((scheme, out))
+        if not _is_printable(out):
+            continue
+        # rot13 turns any text into other printable text, so only keep it
+        # when the result actually reads like English.
+        if scheme == "rot13" and score_text(out) < 5.0:
+            continue
+        results.append((scheme, out))
     return results
 
 
