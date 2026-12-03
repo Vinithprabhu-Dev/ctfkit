@@ -20,6 +20,7 @@ TOOL_MODULES = [
     "portscan",
     "passcheck",
     "freq",
+    "hexdump",
 ]
 
 
