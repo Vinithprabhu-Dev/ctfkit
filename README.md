@@ -38,6 +38,7 @@ Or `pip install .` to get a `ctfkit` command. Needs Python 3.10 or newer.
 | `convert` | Convert numbers between bin, oct, dec, hex and text |
 | `unwrap` | Peel nested encodings automatically |
 | `zipinfo` | Hidden data in ZIP archives: comments, extra fields, header mismatches |
+| `pdfinfo` | JavaScript, embedded files, incremental revisions and trailing data in PDFs |
 | `entropy` | Shannon entropy, optionally per block |
 | `strings` | Printable strings from a binary, ASCII or UTF-16LE |
 | `hexdump` | Hex and ASCII dump |
