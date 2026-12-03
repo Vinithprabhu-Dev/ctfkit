@@ -3,6 +3,7 @@
 import math
 import string
 
+from .freq import index_of_coincidence
 from .scoring import bigram_score, score_text
 
 _LOWER = string.ascii_lowercase
@@ -62,6 +63,64 @@ def vigenere(text, key, decrypt=False):
     return "".join(out)
 
 
+ENGLISH_IOC_THRESHOLD = 0.06
+
+_ENGLISH_LETTERS = {
+    "a": 8.17, "b": 1.49, "c": 2.78, "d": 4.25, "e": 12.70, "f": 2.23, "g": 2.02,
+    "h": 6.09, "i": 6.97, "j": 0.15, "k": 0.77, "l": 4.03, "m": 2.41, "n": 6.75,
+    "o": 7.51, "p": 1.93, "q": 0.10, "r": 5.99, "s": 6.33, "t": 9.06, "u": 2.76,
+    "v": 0.98, "w": 2.36, "x": 0.15, "y": 1.97, "z": 0.07,
+}
+
+
+def _letters_only(text):
+    return "".join(c for c in text.lower() if c in _LOWER)
+
+
+def guess_vigenere_key_length(text, max_length=20):
+    """Pick the shortest key length whose columns look like English (IoC near 0.066)."""
+    letters = _letters_only(text)
+    scored = []
+    for length in range(1, max_length + 1):
+        columns = [letters[i::length] for i in range(length)]
+        usable = [c for c in columns if len(c) > 1]
+        if not usable:
+            break
+        scored.append((length, sum(index_of_coincidence(c) for c in usable) / len(usable)))
+    if not scored:
+        raise ValueError("ciphertext too short")
+    # Multiples of the true length score as well as it does, so take the first
+    # one that looks like English. English is about 0.066, random is 0.038.
+    for length, ioc in scored:
+        if ioc >= ENGLISH_IOC_THRESHOLD:
+            return length
+    return max(scored, key=lambda item: item[1])[0]
+
+
+def _best_shift(column):
+    """Caesar shift that makes the column's letter distribution closest to English."""
+    n = len(column)
+    best_shift, best_cost = 0, None
+    for shift in range(26):
+        cost = 0.0
+        for letter, expected in _ENGLISH_LETTERS.items():
+            observed = 100.0 * sum(
+                1 for c in column if (ord(c) - 97 - shift) % 26 == ord(letter) - 97
+            ) / n
+            cost += (observed - expected) ** 2 / expected
+        if best_cost is None or cost < best_cost:
+            best_shift, best_cost = shift, cost
+    return best_shift
+
+
+def crack_vigenere(text, max_length=20):
+    """Recover a Vigenere key from ciphertext alone. Returns (key, plaintext)."""
+    letters = _letters_only(text)
+    length = guess_vigenere_key_length(text, max_length)
+    key = "".join(chr(97 + _best_shift(letters[i::length])) for i in range(length))
+    return key, vigenere(text, key, decrypt=True)
+
+
 def affine(text, a, b, decrypt=False):
     """Affine cipher: E(x) = a*x + b mod 26. `a` must be coprime with 26."""
     if math.gcd(a, 26) != 1:
@@ -108,6 +167,12 @@ def _run_affine(args):
     print(affine(args.text, args.a, args.b, decrypt=args.decrypt))
 
 
+def _run_vigenere_crack(args):
+    key, plain = crack_vigenere(args.text, args.max_length)
+    print("key: %s" % key)
+    print(plain)
+
+
 def _run_atbash(args):
     print(atbash(args.text))
 
@@ -140,3 +205,7 @@ def register(sub):
     f.add_argument("--brute", action="store_true")
     f.add_argument("--top", type=int, default=3)
     f.set_defaults(func=_run_affine)
+    k = sub.add_parser("vigenere-crack", help="recover a Vigenere key from ciphertext")
+    k.add_argument("text")
+    k.add_argument("--max-length", type=int, default=20)
+    k.set_defaults(func=_run_vigenere_crack)
