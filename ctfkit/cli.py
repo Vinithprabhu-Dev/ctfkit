@@ -25,6 +25,7 @@ TOOL_MODULES = [
     "bacon",
     "transposition",
     "pngchunks",
+    "appended",
 ]
 
 
