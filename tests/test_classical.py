@@ -44,5 +44,26 @@ class VigenereTests(unittest.TestCase):
             classical.vigenere("abc", "123")
 
 
+class AffineTests(unittest.TestCase):
+    def test_known_value(self):
+        self.assertEqual(classical.affine("AFFINECIPHER", 5, 8), "IHHWVCSWFRCP")
+
+    def test_decrypt(self):
+        self.assertEqual(classical.affine("IHHWVCSWFRCP", 5, 8, decrypt=True), "AFFINECIPHER")
+
+    def test_keeps_case_and_punctuation(self):
+        enc = classical.affine("Hello, World!", 7, 3)
+        self.assertEqual(classical.affine(enc, 7, 3, decrypt=True), "Hello, World!")
+
+    def test_a_must_be_coprime(self):
+        with self.assertRaises(ValueError):
+            classical.affine("abc", 2, 1)
+
+    def test_bruteforce_recovers_key(self):
+        plain = "the answer is hidden in plain sight so look again"
+        a, b, text, _ = classical.affine_bruteforce(classical.affine(plain, 11, 4))[0]
+        self.assertEqual((a, b, text), (11, 4, plain))
+
+
 if __name__ == "__main__":
     unittest.main()
