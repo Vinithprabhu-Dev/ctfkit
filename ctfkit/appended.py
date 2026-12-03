@@ -2,6 +2,8 @@
 
 import struct
 
+from . import output
+
 from .magic import SIGNATURES
 
 
@@ -70,6 +72,14 @@ def _run(args):
     with open(args.file, "rb") as handle:
         data = handle.read()
     found = find_appended(data)
+    if args.json:
+        output.dump({
+            "format": (end_of_file_offset(data) or (None,))[0],
+            "trailing_bytes": len(found[2]) if found else 0,
+            "trailing_offset": found[1] if found else None,
+            "embedded": [{"offset": o, "type": n} for o, n in carve_signatures(data)],
+        })
+        return 0
     if found:
         fmt, end, trailing = found
         print("%s file ends at 0x%x but %d more bytes follow" % (fmt, end, len(trailing)))
@@ -92,4 +102,5 @@ def register(sub):
     p = sub.add_parser("appended", help="detect data after the end of PNG, JPEG, GIF, ZIP or PDF files")
     p.add_argument("file")
     p.add_argument("-x", "--extract", metavar="OUT", help="write the trailing bytes to OUT")
+    output.add_json_flag(p)
     p.set_defaults(func=_run)
