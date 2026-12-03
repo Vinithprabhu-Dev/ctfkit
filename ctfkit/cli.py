@@ -36,6 +36,7 @@ TOOL_MODULES = [
     "unwrap",
     "zipinfo",
     "pdfinfo",
+    "grids",
 ]
 
 
