@@ -13,6 +13,21 @@ class EncodingTests(unittest.TestCase):
     def test_base64_known_value(self):
         self.assertEqual(encoding.encode("base64", b"hello"), "aGVsbG8=")
 
+    def test_base58_known_value(self):
+        self.assertEqual(encoding.encode("base58", b"hello world"), "StV1DL6CwTryKyV")
+
+    def test_base58_keeps_leading_zero_bytes(self):
+        coded = encoding.encode("base58", b"\x00\x00ab")
+        self.assertTrue(coded.startswith("11"))
+        self.assertEqual(encoding.decode("base58", coded), b"\x00\x00ab")
+
+    def test_base58_rejects_ambiguous_characters(self):
+        with self.assertRaises(ValueError):
+            encoding.decode("base58", "0OIl")
+
+    def test_base85_known_value(self):
+        self.assertEqual(encoding.encode("base85", b"hello"), "Xk~0{Zv")
+
     def test_base64_missing_padding(self):
         self.assertEqual(encoding.decode("base64", "aGVsbG8"), b"hello")
 
