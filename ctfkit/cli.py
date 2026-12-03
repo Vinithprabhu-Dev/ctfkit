@@ -15,6 +15,7 @@ TOOL_MODULES = [
     "hashing",
     "entropy",
     "binstrings",
+    "jwt",
 ]
 
 
