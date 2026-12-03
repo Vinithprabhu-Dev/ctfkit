@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+- Crypto: rsa (Fermat, Wiener, small-e, common modulus, decrypt).
+- Pwn: cyclic de Bruijn patterns and offset finder.
+- New commands: convert, unwrap (nested decoding), zipinfo.
+- portscan: `--udp` probes with open, closed and open|filtered states.
+
 ## 0.3.0
 - Forensics: pngchunks, exif, appended, lsb, lsbhide.
 - Web and network: headeraudit, jwtcrack, banner grabbing in portscan.
