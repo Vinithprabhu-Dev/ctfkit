@@ -68,5 +68,40 @@ class LsbTests(unittest.TestCase):
         self.assertEqual(lsb.printable_prefix(b"abcd\x00zz"), "abcd")
 
 
+class EmbedTests(unittest.TestCase):
+    def _image(self):
+        rows = [bytes((x * 5 + y * 3 + c * 40) & 255 for x in range(12) for c in range(3)) for y in range(12)]
+        return pixels.Image(12, 12, 3, [bytearray(r) for r in rows])
+
+    def test_roundtrip(self):
+        hidden = lsb.embed(self._image(), b"secret message")
+        self.assertTrue(lsb.extract(hidden).startswith(b"secret message"))
+
+    def test_only_lowest_bits_change(self):
+        original = self._image()
+        hidden = lsb.embed(original, b"hi")
+        for a, b in zip(original.rows, hidden.rows):
+            self.assertTrue(all(abs(x - y) <= 1 for x, y in zip(a, b)))
+
+    def test_original_is_not_modified(self):
+        original = self._image()
+        before = [bytes(r) for r in original.rows]
+        lsb.embed(original, b"hi")
+        self.assertEqual([bytes(r) for r in original.rows], before)
+
+    def test_message_too_large(self):
+        with self.assertRaises(ValueError):
+            lsb.embed(self._image(), b"x" * 100)
+
+    def test_survives_png_encoding(self):
+        hidden = lsb.embed(self._image(), b"through a png")
+        reloaded = pixels.decode_png(pixels.encode_png(hidden))
+        self.assertTrue(lsb.extract(reloaded).startswith(b"through a png"))
+
+    def test_missing_channel(self):
+        with self.assertRaises(ValueError):
+            lsb.embed(self._image(), b"x", channels="a")
+
+
 if __name__ == "__main__":
     unittest.main()
