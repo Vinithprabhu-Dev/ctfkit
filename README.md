@@ -13,7 +13,7 @@ cd ctfkit
 python3 -m ctfkit --help
 ```
 
-Or `pip install .` to get a `ctfkit` command. Needs Python 3.9 or newer.
+Or `pip install .` to get a `ctfkit` command. Needs Python 3.10 or newer.
 
 ## Commands
 
