@@ -32,6 +32,7 @@ TOOL_MODULES = [
     "completion",
     "rsa",
     "cyclic",
+    "convert",
 ]
 
 
