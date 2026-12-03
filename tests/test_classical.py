@@ -65,5 +65,35 @@ class AffineTests(unittest.TestCase):
         self.assertEqual((a, b, text), (11, 4, plain))
 
 
+SAMPLE = (
+    "It was the best of times, it was the worst of times, it was the age of wisdom, "
+    "it was the age of foolishness, it was the epoch of belief, it was the epoch of "
+    "incredulity, it was the season of Light, it was the season of Darkness, it was "
+    "the spring of hope, it was the winter of despair, we had everything before us, "
+    "we had nothing before us, we were all going direct to Heaven, we were all going "
+    "direct the other way"
+)
+
+
+class VigenereCrackTests(unittest.TestCase):
+    def test_key_length_guess(self):
+        enc = classical.vigenere(SAMPLE, "lemon")
+        self.assertEqual(classical.guess_vigenere_key_length(enc), 5)
+
+    def test_recovers_key_and_plaintext(self):
+        enc = classical.vigenere(SAMPLE, "crypto")
+        key, plain = classical.crack_vigenere(enc)
+        self.assertEqual(key, "crypto")
+        self.assertEqual(plain, SAMPLE)
+
+    def test_single_letter_key_is_caesar(self):
+        key, _ = classical.crack_vigenere(classical.caesar(SAMPLE, 4))
+        self.assertEqual(key, "e")
+
+    def test_too_short(self):
+        with self.assertRaises(ValueError):
+            classical.guess_vigenere_key_length("a")
+
+
 if __name__ == "__main__":
     unittest.main()
