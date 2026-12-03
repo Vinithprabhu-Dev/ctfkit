@@ -29,12 +29,18 @@ Or `pip install .` to get a `ctfkit` command. Needs Python 3.10 or newer.
 | `freq` | Letter frequencies and index of coincidence |
 | `hashid` | Guess a hash type from its format and length |
 | `hash`, `crack` | Hash text or files, dictionary attack with a wordlist |
+| `appended` | Data hidden after PNG, JPEG, GIF, ZIP or PDF end markers, plus embedded files |
+| `pngchunks` | PNG chunks, text metadata, bad CRCs |
+| `exif` | JPEG EXIF metadata and GPS position |
+| `lsb`, `lsbhide` | Extract or hide data in the low bits of PNG and BMP pixels |
 | `entropy` | Shannon entropy, optionally per block |
 | `strings` | Printable strings from a binary, ASCII or UTF-16LE |
 | `hexdump` | Hex and ASCII dump |
 | `filetype` | Identify files by magic bytes |
-| `jwt` | Decode a JWT and flag weak settings (never verifies signatures) |
-| `portscan` | TCP connect scan |
+| `jwt`, `jwtcrack` | Decode a JWT and flag weak settings, brute force HS256/384/512 secrets |
+| `headeraudit` | Check a site's HTTP security headers |
+| `portscan` | TCP connect scan with optional banner grabbing |
+| `completion` | bash and zsh completion scripts |
 | `passcheck` | Local password strength estimate |
 
 ## Examples
@@ -50,6 +56,17 @@ $ ctfkit hashid 5d41402abc4b2a76b9719d911017c592
 5d41402abc4b2a76b9719d911017c592: MD5, NTLM, MD4
 ```
 
+## JSON output
+
+`hashid`, `jwt`, `entropy`, `filetype`, `exif`, `passcheck`, `portscan` and
+`appended` accept `--json` for scripting.
+
+## Shell completion
+
+```
+source <(ctfkit completion bash)
+```
+
 ## Tests
 
 ```
@@ -58,7 +75,7 @@ python3 -m unittest discover -v
 
 ## Scope
 
-`portscan` and `crack` are for systems and hashes you own or have written
+`portscan`, `headeraudit`, `jwtcrack` and `crack` are for systems and hashes you own or have written
 permission to test. See [ROADMAP.md](ROADMAP.md) for what is planned and
 [CONTRIBUTING.md](CONTRIBUTING.md) to help.
 
