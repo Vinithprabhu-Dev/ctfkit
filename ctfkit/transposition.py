@@ -66,8 +66,9 @@ def columnar_decrypt(text: str, key: str) -> str:
 
 
 def _run_rail(args: argparse.Namespace) -> int:
+    text = output.read_text_arg(args)
     if args.brute:
-        results = railfence_bruteforce(args.text)[: args.top]
+        results = railfence_bruteforce(text)[: args.top]
         if args.json:
             output.dump({"candidates": [
                 {"rails": rails, "score": score, "plaintext": plain}
@@ -78,18 +79,18 @@ def _run_rail(args: argparse.Namespace) -> int:
             print("%2d  %6.2f  %s" % (rails, score, plain))
         return 0
     func = railfence_decrypt if args.decrypt else railfence_encrypt
-    print(func(args.text, args.rails))
+    print(func(text, args.rails))
     return 0
 
 
 def _run_columnar(args: argparse.Namespace) -> None:
     func = columnar_decrypt if args.decrypt else columnar_encrypt
-    print(func(args.text, args.key))
+    print(func(output.read_text_arg(args), args.key))
 
 
 def register(sub: argparse._SubParsersAction) -> None:
     r = sub.add_parser("railfence", help="rail fence cipher, with brute force")
-    r.add_argument("text")
+    r.add_argument("text", nargs="?", help="text, or stdin when omitted")
     r.add_argument("-r", "--rails", type=int, default=3)
     r.add_argument("-d", "--decrypt", action="store_true")
     r.add_argument("-b", "--brute", action="store_true")
@@ -98,6 +99,6 @@ def register(sub: argparse._SubParsersAction) -> None:
     r.set_defaults(func=_run_rail)
     c = sub.add_parser("columnar", help="columnar transposition cipher")
     c.add_argument("key")
-    c.add_argument("text")
+    c.add_argument("text", nargs="?", help="text, or stdin when omitted")
     c.add_argument("-d", "--decrypt", action="store_true")
     c.set_defaults(func=_run_columnar)

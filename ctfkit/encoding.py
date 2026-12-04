@@ -117,7 +117,7 @@ def decode_auto(text: str) -> list[tuple[str, bytes]]:
 
 
 def _run_encode(args: argparse.Namespace) -> None:
-    result = encode(args.scheme, args.text.encode("utf-8"))
+    result = encode(args.scheme, output.read_text_arg(args).encode("utf-8"))
     if args.json:
         output.dump({"scheme": args.scheme, "result": result})
         return
@@ -125,8 +125,9 @@ def _run_encode(args: argparse.Namespace) -> None:
 
 
 def _run_decode(args: argparse.Namespace) -> int:
+    text_arg = output.read_text_arg(args).strip()
     if args.scheme == "auto":
-        found = decode_auto(args.text)
+        found = decode_auto(text_arg)
         if not found:
             if args.json:
                 output.dump({"found": []})
@@ -139,7 +140,7 @@ def _run_decode(args: argparse.Namespace) -> int:
             for scheme, out in found:
                 print("[%s] %s" % (scheme, out.decode("utf-8")))
         return 0
-    out = decode(args.scheme, args.text)
+    out = decode(args.scheme, text_arg)
     try:
         text = out.decode("utf-8")
     except UnicodeDecodeError:
@@ -154,11 +155,11 @@ def _run_decode(args: argparse.Namespace) -> int:
 def register(sub: argparse._SubParsersAction) -> None:
     enc = sub.add_parser("encode", help="encode text (base64, base32, base58, base85, hex, url, rot13, binary)")
     enc.add_argument("scheme", choices=SCHEMES)
-    enc.add_argument("text")
+    enc.add_argument("text", nargs="?", help="text, or stdin when omitted")
     output.add_json_flag(enc)
     enc.set_defaults(func=_run_encode)
     dec = sub.add_parser("decode", help="decode text, or guess the scheme with 'auto'")
     dec.add_argument("scheme", choices=SCHEMES + ("auto",))
-    dec.add_argument("text")
+    dec.add_argument("text", nargs="?", help="text, or stdin when omitted")
     output.add_json_flag(dec)
     dec.set_defaults(func=_run_decode)

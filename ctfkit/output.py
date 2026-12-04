@@ -2,7 +2,16 @@
 
 import argparse
 import json
+import sys
 from typing import Any
+
+
+def read_text_arg(args: argparse.Namespace) -> str:
+    """Read the positional text argument, or stdin when it is omitted or '-'."""
+    text = getattr(args, "text", None)
+    if text is None or text == "-":
+        return sys.stdin.read()
+    return text
 
 
 def add_json_flag(parser: argparse.ArgumentParser) -> None:

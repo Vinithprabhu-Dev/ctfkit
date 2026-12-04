@@ -40,7 +40,8 @@ def decode(text: str) -> str:
 
 
 def _run(args: argparse.Namespace) -> None:
-    result = decode(args.text) if args.decode else encode(args.text)
+    text = output.read_text_arg(args)
+    result = decode(text) if args.decode else encode(text)
     if args.json:
         output.dump({"mode": "decode" if args.decode else "encode", "result": result})
         return
@@ -49,7 +50,7 @@ def _run(args: argparse.Namespace) -> None:
 
 def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("bacon", help="Bacon cipher encode and decode")
-    p.add_argument("text")
+    p.add_argument("text", nargs="?", help="text, or stdin when omitted")
     p.add_argument("-d", "--decode", action="store_true")
     output.add_json_flag(p)
     p.set_defaults(func=_run)

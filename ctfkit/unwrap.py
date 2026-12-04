@@ -47,7 +47,7 @@ def unwrap(text: str, max_layers: int = MAX_LAYERS) -> tuple[str, list[str]]:
 
 
 def _run(args: argparse.Namespace) -> int:
-    text, layers = unwrap(args.text, args.max_layers)
+    text, layers = unwrap(output.read_text_arg(args).strip(), args.max_layers)
     if not layers:
         if args.json:
             output.dump({"layers": [], "result": None})
@@ -64,7 +64,7 @@ def _run(args: argparse.Namespace) -> int:
 
 def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("unwrap", help="decode nested encodings automatically")
-    p.add_argument("text")
+    p.add_argument("text", nargs="?", help="text, or stdin when omitted")
     p.add_argument("--max-layers", type=int, default=MAX_LAYERS)
     output.add_json_flag(p)
     p.set_defaults(func=_run)

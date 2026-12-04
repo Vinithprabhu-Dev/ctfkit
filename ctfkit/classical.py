@@ -154,8 +154,9 @@ def affine_bruteforce(text: str) -> list[tuple[int, int, str, float]]:
 
 
 def _run_caesar(args: argparse.Namespace) -> int:
+    text = output.read_text_arg(args)
     if args.brute:
-        results = caesar_bruteforce(args.text)[: args.top]
+        results = caesar_bruteforce(text)[: args.top]
         if args.json:
             output.dump({"candidates": [
                 {"shift": shift, "score": score, "plaintext": plain}
@@ -165,13 +166,14 @@ def _run_caesar(args: argparse.Namespace) -> int:
         for shift, plain, score in results:
             print("%2d  %6.2f  %s" % (shift, score, plain))
         return 0
-    print(caesar(args.text, -args.shift if args.decrypt else args.shift))
+    print(caesar(text, -args.shift if args.decrypt else args.shift))
     return 0
 
 
 def _run_affine(args: argparse.Namespace) -> int:
+    text = output.read_text_arg(args)
     if args.brute:
-        results = affine_bruteforce(args.text)[: args.top]
+        results = affine_bruteforce(text)[: args.top]
         if args.json:
             output.dump({"candidates": [
                 {"a": a, "b": b, "score": score, "plaintext": plain}
@@ -181,12 +183,12 @@ def _run_affine(args: argparse.Namespace) -> int:
         for a, b, plain, score in results:
             print("a=%-2d b=%-2d  %6.2f  %s" % (a, b, score, plain))
         return 0
-    print(affine(args.text, args.a, args.b, decrypt=args.decrypt))
+    print(affine(text, args.a, args.b, decrypt=args.decrypt))
     return 0
 
 
 def _run_vigenere_crack(args: argparse.Namespace) -> int:
-    key, plain = crack_vigenere(args.text, args.max_length)
+    key, plain = crack_vigenere(output.read_text_arg(args), args.max_length)
     if args.json:
         output.dump({"key": key, "key_length": len(key), "plaintext": plain})
         return 0
@@ -196,16 +198,16 @@ def _run_vigenere_crack(args: argparse.Namespace) -> int:
 
 
 def _run_atbash(args: argparse.Namespace) -> None:
-    print(atbash(args.text))
+    print(atbash(output.read_text_arg(args)))
 
 
 def _run_vigenere(args: argparse.Namespace) -> None:
-    print(vigenere(args.text, args.key, decrypt=args.decrypt))
+    print(vigenere(output.read_text_arg(args), args.key, decrypt=args.decrypt))
 
 
 def register(sub: argparse._SubParsersAction) -> None:
     c = sub.add_parser("caesar", help="Caesar cipher, with brute force")
-    c.add_argument("text")
+    c.add_argument("text", nargs="?", help="text, or stdin when omitted")
     c.add_argument("-s", "--shift", type=int, default=3)
     c.add_argument("-d", "--decrypt", action="store_true")
     c.add_argument("-b", "--brute", action="store_true", help="try every shift, best guess first")
@@ -213,15 +215,15 @@ def register(sub: argparse._SubParsersAction) -> None:
     output.add_json_flag(c)
     c.set_defaults(func=_run_caesar)
     a = sub.add_parser("atbash", help="Atbash cipher")
-    a.add_argument("text")
+    a.add_argument("text", nargs="?", help="text, or stdin when omitted")
     a.set_defaults(func=_run_atbash)
     v = sub.add_parser("vigenere", help="Vigenere cipher")
     v.add_argument("key")
-    v.add_argument("text")
+    v.add_argument("text", nargs="?", help="text, or stdin when omitted")
     v.add_argument("-d", "--decrypt", action="store_true")
     v.set_defaults(func=_run_vigenere)
     f = sub.add_parser("affine", help="affine cipher, with brute force")
-    f.add_argument("text")
+    f.add_argument("text", nargs="?", help="text, or stdin when omitted")
     f.add_argument("-a", type=int, default=5)
     f.add_argument("-b", type=int, default=8)
     f.add_argument("-d", "--decrypt", action="store_true")
@@ -230,7 +232,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     output.add_json_flag(f)
     f.set_defaults(func=_run_affine)
     k = sub.add_parser("vigenere-crack", help="recover a Vigenere key from ciphertext")
-    k.add_argument("text")
+    k.add_argument("text", nargs="?", help="text, or stdin when omitted")
     k.add_argument("--max-length", type=int, default=20)
     output.add_json_flag(k)
     k.set_defaults(func=_run_vigenere_crack)
