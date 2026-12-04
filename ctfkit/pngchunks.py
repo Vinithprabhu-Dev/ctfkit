@@ -5,6 +5,8 @@ import struct
 import zlib
 from typing import Iterator
 
+from . import output
+
 SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
@@ -58,18 +60,28 @@ def _run(args: argparse.Namespace) -> int:
     with open(args.file, "rb") as handle:
         data = handle.read()
     seen_iend = False
+    chunks = []
     for offset, ctype, payload, crc_ok in iter_chunks(data):
-        note = "" if crc_ok else "  BAD CRC"
-        print("0x%08x  %-4s  %8d bytes%s" % (offset, ctype, len(payload), note))
+        chunk = {"offset": offset, "type": ctype, "length": len(payload), "crc_ok": crc_ok}
+        if not args.json:
+            note = "" if crc_ok else "  BAD CRC"
+            print("0x%08x  %-4s  %8d bytes%s" % (offset, ctype, len(payload), note))
         if ctype == "IHDR":
             info = parse_ihdr(payload)
-            print("            %dx%d, depth %d, color type %d, interlace %d" % (
-                info["width"], info["height"], info["bit_depth"], info["color_type"], info["interlace"]))
+            chunk["ihdr"] = info
+            if not args.json:
+                print("            %dx%d, depth %d, color type %d, interlace %d" % (
+                    info["width"], info["height"], info["bit_depth"], info["color_type"], info["interlace"]))
         text = text_of(ctype, payload)
         if text:
-            print("            %s = %s" % text)
+            chunk["text"] = {"key": text[0], "value": text[1]}
+            if not args.json:
+                print("            %s = %s" % text)
+        chunks.append(chunk)
         seen_iend = seen_iend or ctype == "IEND"
-    if not seen_iend:
+    if args.json:
+        output.dump({"file": args.file, "truncated": not seen_iend, "chunks": chunks})
+    elif not seen_iend:
         print("warning: no IEND chunk, file is truncated or damaged")
     return 0
 
@@ -77,4 +89,5 @@ def _run(args: argparse.Namespace) -> int:
 def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("pngchunks", help="list PNG chunks, text metadata and bad CRCs")
     p.add_argument("file")
+    output.add_json_flag(p)
     p.set_defaults(func=_run)

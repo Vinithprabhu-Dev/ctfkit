@@ -4,6 +4,7 @@ import argparse
 import hashlib
 
 from . import hashid
+from . import output
 
 # hashid names mapped to hashlib algorithm names we can attack.
 _CRACKABLE = {
@@ -51,18 +52,25 @@ def crack(target: str, wordlist_path: str, algorithm: str | None = None) -> tupl
 
 
 def _run_hash(args: argparse.Namespace) -> None:
-    if args.file:
-        print(hash_file(args.algorithm, args.value))
-    else:
-        print(hash_bytes(args.algorithm, args.value.encode("utf-8")))
+    digest = hash_file(args.algorithm, args.value) if args.file else hash_bytes(args.algorithm, args.value.encode("utf-8"))
+    if args.json:
+        output.dump({"algorithm": args.algorithm, "digest": digest, "file": bool(args.file)})
+        return
+    print(digest)
 
 
 def _run_crack(args: argparse.Namespace) -> int:
     found = crack(args.hash, args.wordlist, args.algorithm)
     if not found:
-        print("not found in %s" % args.wordlist)
+        if args.json:
+            output.dump({"found": False})
+        else:
+            print("not found in %s" % args.wordlist)
         return 1
-    print("%s (%s)" % found)
+    if args.json:
+        output.dump({"found": True, "password": found[0], "algorithm": found[1]})
+    else:
+        print("%s (%s)" % found)
     return 0
 
 
@@ -71,9 +79,11 @@ def register(sub: argparse._SubParsersAction) -> None:
     h.add_argument("value")
     h.add_argument("-a", "--algorithm", choices=ALGORITHMS, default="sha256")
     h.add_argument("-f", "--file", action="store_true", help="treat value as a file path")
+    output.add_json_flag(h)
     h.set_defaults(func=_run_hash)
     c = sub.add_parser("crack", help="dictionary attack on a hex hash")
     c.add_argument("hash")
     c.add_argument("wordlist")
     c.add_argument("-a", "--algorithm", choices=ALGORITHMS, help="skip auto detection")
+    output.add_json_flag(c)
     c.set_defaults(func=_run_crack)

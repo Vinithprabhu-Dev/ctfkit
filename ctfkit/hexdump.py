@@ -1,6 +1,8 @@
 """Canonical hex dump, like hexdump -C."""
 
 import argparse
+
+from . import output
 from typing import Iterator
 
 
@@ -19,6 +21,9 @@ def _run(args: argparse.Namespace) -> int:
     with open(args.file, "rb") as handle:
         handle.seek(args.skip)
         data = handle.read(args.length) if args.length else handle.read()
+    if args.json:
+        output.dump({"file": args.file, "offset": args.skip, "length": len(data), "hex": data.hex()})
+        return 0
     for line in dump(data, start=args.skip):
         print(line)
     return 0
@@ -29,4 +34,5 @@ def register(sub: argparse._SubParsersAction) -> None:
     p.add_argument("file")
     p.add_argument("-s", "--skip", type=int, default=0, help="start at this byte offset")
     p.add_argument("-n", "--length", type=int, default=0, help="bytes to show (0 = all)")
+    output.add_json_flag(p)
     p.set_defaults(func=_run)

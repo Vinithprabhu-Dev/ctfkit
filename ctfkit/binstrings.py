@@ -5,6 +5,8 @@ import re
 import sys
 from typing import Iterator
 
+from . import output
+
 
 def extract(data: bytes, min_length: int = 4, wide: bool = False) -> Iterator[tuple[int, str]]:
     """Yield (offset, text) for runs of printable ASCII, or UTF-16LE with wide."""
@@ -24,7 +26,14 @@ def _run(args: argparse.Namespace) -> int:
     else:
         with open(args.file, "rb") as handle:
             data = handle.read()
-    for offset, text in extract(data, args.min_length, args.wide):
+    found = list(extract(data, args.min_length, args.wide))
+    if args.json:
+        output.dump({
+            "file": args.file,
+            "strings": [{"offset": offset, "text": text} for offset, text in found],
+        })
+        return 0
+    for offset, text in found:
         if args.offsets:
             print("%08x %s" % (offset, text))
         else:
@@ -38,4 +47,5 @@ def register(sub: argparse._SubParsersAction) -> None:
     p.add_argument("-n", "--min-length", type=int, default=4)
     p.add_argument("-w", "--wide", action="store_true", help="UTF-16LE strings")
     p.add_argument("-o", "--offsets", action="store_true", help="show hex offsets")
+    output.add_json_flag(p)
     p.set_defaults(func=_run)

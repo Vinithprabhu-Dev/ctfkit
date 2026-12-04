@@ -2,6 +2,8 @@
 
 import argparse
 
+from . import output
+
 ALPHABET = "ABCDEFGHIKLMNOPQRSTUVWXYZ"  # 25 letters, J is folded into I
 
 
@@ -93,7 +95,11 @@ def _run(args: argparse.Namespace) -> None:
         ("playfair", False): playfair_encrypt, ("playfair", True): playfair_decrypt,
         ("polybius", False): polybius_encrypt, ("polybius", True): polybius_decrypt,
     }
-    print(funcs[(args.cipher, args.decrypt)](args.text, args.key))
+    result = funcs[(args.cipher, args.decrypt)](args.text, args.key)
+    if args.json:
+        output.dump({"cipher": args.cipher, "mode": "decrypt" if args.decrypt else "encrypt", "result": result})
+        return
+    print(result)
 
 
 def register(sub: argparse._SubParsersAction) -> None:
@@ -102,4 +108,5 @@ def register(sub: argparse._SubParsersAction) -> None:
     p.add_argument("text")
     p.add_argument("-k", "--key", default="", help="keyword for the square (required for playfair)")
     p.add_argument("-d", "--decrypt", action="store_true")
+    output.add_json_flag(p)
     p.set_defaults(func=_run)

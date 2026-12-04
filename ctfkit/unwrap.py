@@ -4,6 +4,7 @@ import argparse
 import html
 
 from . import encoding
+from . import output
 from .scoring import score_text
 
 MAX_LAYERS = 12
@@ -48,8 +49,14 @@ def unwrap(text: str, max_layers: int = MAX_LAYERS) -> tuple[str, list[str]]:
 def _run(args: argparse.Namespace) -> int:
     text, layers = unwrap(args.text, args.max_layers)
     if not layers:
-        print("nothing to decode")
+        if args.json:
+            output.dump({"layers": [], "result": None})
+        else:
+            print("nothing to decode")
         return 1
+    if args.json:
+        output.dump({"layers": layers, "result": text})
+        return 0
     print("layers: %s" % " -> ".join(layers))
     print(text)
     return 0
@@ -59,4 +66,5 @@ def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("unwrap", help="decode nested encodings automatically")
     p.add_argument("text")
     p.add_argument("--max-layers", type=int, default=MAX_LAYERS)
+    output.add_json_flag(p)
     p.set_defaults(func=_run)

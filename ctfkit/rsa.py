@@ -4,6 +4,8 @@ import argparse
 import math
 from typing import Iterator
 
+from . import output
+
 
 def modinv(a: int, m: int) -> int:
     """Modular inverse of a mod m. Raises ValueError if it does not exist."""
@@ -120,41 +122,68 @@ def wiener(e: int, n: int) -> tuple[int, int, int] | None:
 def _run_factor(args: argparse.Namespace) -> int:
     result = fermat_factor(args.n, args.steps)
     if not result:
-        print("Fermat factoring failed within %d steps (primes are not close together)" % args.steps)
+        if args.json:
+            output.dump({"found": False})
+        else:
+            print("Fermat factoring failed within %d steps (primes are not close together)" % args.steps)
         return 1
-    print("p = %d\nq = %d" % result)
+    if args.json:
+        output.dump({"found": True, "p": result[0], "q": result[1]})
+    else:
+        print("p = %d\nq = %d" % result)
     return 0
 
 
 def _run_decrypt(args: argparse.Namespace) -> None:
     m = decrypt(args.c, args.p, args.q, args.e)
+    text = int_to_bytes(m).decode("utf-8", errors="replace")
+    if args.json:
+        output.dump({"m": m, "text": text})
+        return
     print(m)
-    print(int_to_bytes(m).decode("utf-8", errors="replace"))
+    print(text)
 
 
 def _run_wiener(args: argparse.Namespace) -> int:
     result = wiener(args.e, args.n)
     if not result:
-        print("Wiener's attack did not find a small private exponent")
+        if args.json:
+            output.dump({"found": False})
+        else:
+            print("Wiener's attack did not find a small private exponent")
         return 1
-    print("p = %d\nq = %d\nd = %d" % result)
+    if args.json:
+        output.dump({"found": True, "p": result[0], "q": result[1], "d": result[2]})
+    else:
+        print("p = %d\nq = %d\nd = %d" % result)
     return 0
 
 
 def _run_smalle(args: argparse.Namespace) -> int:
     m = small_exponent_root(args.c, args.e)
     if m is None:
-        print("ciphertext is not a perfect e-th power, so the message wrapped around n")
+        if args.json:
+            output.dump({"found": False})
+        else:
+            print("ciphertext is not a perfect e-th power, so the message wrapped around n")
         return 1
-    print(m)
-    print(int_to_bytes(m).decode("utf-8", errors="replace"))
+    text = int_to_bytes(m).decode("utf-8", errors="replace")
+    if args.json:
+        output.dump({"found": True, "m": m, "text": text})
+    else:
+        print(m)
+        print(text)
     return 0
 
 
 def _run_common(args: argparse.Namespace) -> None:
     m = common_modulus(args.n, args.e1, args.e2, args.c1, args.c2)
+    text = int_to_bytes(m).decode("utf-8", errors="replace")
+    if args.json:
+        output.dump({"m": m, "text": text})
+        return
     print(m)
-    print(int_to_bytes(m).decode("utf-8", errors="replace"))
+    print(text)
 
 
 def register(sub: argparse._SubParsersAction) -> None:
@@ -163,18 +192,22 @@ def register(sub: argparse._SubParsersAction) -> None:
     f = commands.add_parser("factor", help="Fermat factoring for close primes")
     f.add_argument("n", type=int)
     f.add_argument("--steps", type=int, default=1_000_000)
+    output.add_json_flag(f)
     f.set_defaults(func=_run_factor)
     d = commands.add_parser("decrypt", help="decrypt with known p and q")
     for name in ("c", "p", "q", "e"):
         d.add_argument("-" + name, type=int, required=True)
+    output.add_json_flag(d)
     d.set_defaults(func=_run_decrypt)
     w = commands.add_parser("wiener", help="attack a small private exponent")
     w.add_argument("-e", type=int, required=True)
     w.add_argument("-n", type=int, required=True)
+    output.add_json_flag(w)
     w.set_defaults(func=_run_wiener)
     s = commands.add_parser("smalle", help="e-th root when the message is small")
     s.add_argument("-e", type=int, required=True)
     s.add_argument("-c", type=int, required=True)
+    output.add_json_flag(s)
     s.set_defaults(func=_run_smalle)
     m = commands.add_parser("common", help="common modulus attack")
     m.add_argument("-n", type=int, required=True)
@@ -182,4 +215,5 @@ def register(sub: argparse._SubParsersAction) -> None:
     m.add_argument("--e2", type=int, required=True)
     m.add_argument("--c1", type=int, required=True)
     m.add_argument("--c2", type=int, required=True)
+    output.add_json_flag(m)
     m.set_defaults(func=_run_common)

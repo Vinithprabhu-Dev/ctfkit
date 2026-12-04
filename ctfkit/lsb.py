@@ -4,6 +4,7 @@ import argparse
 import sys
 from typing import Iterator
 
+from . import output
 from . import pixels
 
 CHANNEL_INDEX = {"r": 0, "g": 1, "b": 2, "a": 3}
@@ -94,7 +95,7 @@ def _run(args: argparse.Namespace) -> int:
     with open(args.file, "rb") as handle:
         image = pixels.load(handle.read())
     if args.scan:
-        found = False
+        hits = []
         for channels in ("rgb", "r", "g", "b", "bgr", "rgba"):
             if image.channels < 4 and "a" in channels:
                 continue
@@ -103,16 +104,34 @@ def _run(args: argparse.Namespace) -> int:
                     data = extract(image, channels, 1, by_column, lsb_first)
                     text = printable_prefix(data)
                     if text:
-                        found = True
-                        print("channels=%s %s %s: %s" % (
-                            channels, "lsb-first" if lsb_first else "msb-first",
-                            "column-major" if by_column else "row-major", text[:80]))
-        if not found:
+                        hits.append({
+                            "channels": channels,
+                            "bit_order": "lsb-first" if lsb_first else "msb-first",
+                            "layout": "column-major" if by_column else "row-major",
+                            "preview": text[:80],
+                        })
+        if args.json:
+            output.dump({"found": bool(hits), "results": hits})
+        elif hits:
+            for hit in hits:
+                print("channels=%(channels)s %(bit_order)s %(layout)s: %(preview)s" % hit)
+        else:
             print("no printable text found in the common LSB layouts")
-        return 0 if found else 1
+        return 0 if hits else 1
     data = extract(image, args.channels, args.bits, args.column_major, args.lsb_first)
     if args.length:
         data = data[: args.length]
+    if args.json:
+        output.dump({
+            "file": args.file,
+            "channels": args.channels,
+            "bits": args.bits,
+            "column_major": args.column_major,
+            "lsb_first": args.lsb_first,
+            "length": len(data),
+            "hex": data.hex(),
+        })
+        return 0
     sys.stdout.buffer.write(data)
     return 0
 
@@ -123,6 +142,9 @@ def _run_hide(args: argparse.Namespace) -> None:
     hidden = embed(image, args.message.encode("utf-8"), args.channels)
     with open(args.output, "wb") as out:
         out.write(pixels.encode_png(hidden))
+    if args.json:
+        output.dump({"output": args.output, "message_bytes": len(args.message.encode("utf-8"))})
+        return
     print("wrote %s" % args.output)
 
 
@@ -135,10 +157,12 @@ def register(sub: argparse._SubParsersAction) -> None:
     p.add_argument("--lsb-first", action="store_true", help="pack bytes from the low bit up")
     p.add_argument("-n", "--length", type=int, default=0, help="only output the first N bytes")
     p.add_argument("--scan", action="store_true", help="try common layouts and show printable results")
+    output.add_json_flag(p)
     p.set_defaults(func=_run)
     h = sub.add_parser("lsbhide", help="hide a message in the LSBs of a PNG or BMP, write a PNG")
     h.add_argument("file")
     h.add_argument("message")
     h.add_argument("-o", "--output", required=True)
     h.add_argument("-c", "--channels", default="rgb")
+    output.add_json_flag(h)
     h.set_defaults(func=_run_hide)

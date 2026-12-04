@@ -3,6 +3,8 @@
 import argparse
 import itertools
 import string
+
+from . import output
 from typing import Iterator
 
 ALPHABET = string.ascii_lowercase
@@ -73,11 +75,21 @@ def _run(args: argparse.Namespace) -> int:
         else:
             offset = find_offset(text, args.n)
         if offset is None:
-            print("not found in the pattern")
+            if args.json:
+                output.dump({"found": False})
+            else:
+                print("not found in the pattern")
             return 1
-        print("offset %d" % offset)
+        if args.json:
+            output.dump({"found": True, "offset": offset})
+        else:
+            print("offset %d" % offset)
         return 0
-    print(pattern(args.length, args.n))
+    result = pattern(args.length, args.n)
+    if args.json:
+        output.dump({"length": args.length, "n": args.n, "pattern": result})
+        return 0
+    print(result)
     return 0
 
 
@@ -86,4 +98,5 @@ def register(sub: argparse._SubParsersAction) -> None:
     p.add_argument("length", type=int, nargs="?", default=100, help="pattern length to print")
     p.add_argument("-n", type=int, default=4, help="unique sequence length (4 for 32-bit, 8 for 64-bit)")
     p.add_argument("-f", "--find", metavar="VALUE", help="find offset of a substring or 0x-prefixed register value")
+    output.add_json_flag(p)
     p.set_defaults(func=_run)

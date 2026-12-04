@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import contextlib
 import io
 import json
@@ -152,6 +153,105 @@ class CrackerJsonTests(unittest.TestCase):
         best = data["candidates"][0]
         self.assertEqual(best["rails"], 3)
         self.assertEqual(best["plaintext"], "defend the east wall of the castle tonight")
+
+
+
+
+class ExtraJsonTests(unittest.TestCase):
+    def test_bacon(self):
+        _, data = run_json("bacon", "--json", "abc")
+        self.assertEqual(data["mode"], "encode")
+        self.assertEqual(data["result"], "aaaaa aaaab aaaba")
+        _, data = run_json("bacon", "--json", "-d", "aaaaa aaaab aaaba")
+        self.assertEqual(data["result"], "abc")
+
+    def test_morse(self):
+        _, data = run_json("morse", "--json", "sos")
+        self.assertEqual(data["result"], "... --- ...")
+        _, data = run_json("morse", "--json", "-d", "... --- ...")
+        self.assertEqual(data["result"], "sos")
+
+    def test_binstrings(self):
+        with tempfile.NamedTemporaryFile(delete=False) as handle:
+            handle.write(b"\x00hello world\x00")
+            path = handle.name
+        _, data = run_json("strings", "--json", path)
+        self.assertEqual(data["strings"][0]["text"], "hello world")
+        os.unlink(path)
+
+    def test_encoding_encode(self):
+        _, data = run_json("encode", "--json", "base64", "hi")
+        self.assertEqual(data["result"], "aGk=")
+
+    def test_encoding_decode_auto(self):
+        _, data = run_json("decode", "--json", "auto", "aGk=")
+        self.assertTrue(any(r["scheme"] == "base64" for r in data["found"]))
+
+    def test_hashing(self):
+        _, data = run_json("hash", "--json", "abc")
+        self.assertEqual(data["digest"], hashlib.sha256(b"abc").hexdigest())
+
+    def test_crack(self):
+        import hashlib
+        digest = hashlib.md5(b"secret").hexdigest()
+        with tempfile.NamedTemporaryFile("w", delete=False) as handle:
+            handle.write("secret\n")
+            path = handle.name
+        _, data = run_json("crack", "--json", digest, path)
+        self.assertTrue(data["found"])
+        self.assertEqual(data["password"], "secret")
+        os.unlink(path)
+
+    def test_hexdump(self):
+        with tempfile.NamedTemporaryFile(delete=False) as handle:
+            handle.write(b"\x01\x02\x03")
+            path = handle.name
+        _, data = run_json("hexdump", "--json", path)
+        self.assertEqual(data["hex"], "010203")
+        os.unlink(path)
+
+    def test_unwrap(self):
+        _, data = run_json("unwrap", "--json", "YUdrPQ==")
+        self.assertEqual(data["layers"][:2], ["base64", "base64"])
+        self.assertTrue(data["result"])
+
+    def test_cyclic(self):
+        _, data = run_json("cyclic", "--json", "8")
+        self.assertEqual(data["pattern"], "aaaabaaa")
+        _, data = run_json("cyclic", "--json", "-f", "baaa")
+        self.assertEqual(data["offset"], 4)
+
+    def test_grids(self):
+        _, data = run_json("grid", "--json", "playfair", "hello", "-k", "key")
+        self.assertEqual(data["cipher"], "playfair")
+
+    def test_pngchunks(self):
+        from tests.pngfixtures import make_png
+        with tempfile.NamedTemporaryFile(delete=False) as handle:
+            handle.write(make_png(1, 1, [b"\x00\x00\x00"]))
+            path = handle.name
+        _, data = run_json("pngchunks", "--json", path)
+        self.assertFalse(data["truncated"])
+        self.assertEqual(data["chunks"][0]["type"], "IHDR")
+        self.assertEqual(data["chunks"][0]["ihdr"]["width"], 1)
+        os.unlink(path)
+
+    def test_lsb_scan(self):
+        from ctfkit import lsb, pixels
+        from tests.pngfixtures import make_png
+        image = pixels.load(make_png(4, 4, [b"\x00" * 12] * 4))
+        hidden = lsb.embed(image, b"flag")
+        with tempfile.NamedTemporaryFile(delete=False) as handle:
+            handle.write(pixels.encode_png(hidden))
+            path = handle.name
+        _, data = run_json("lsb", "--json", "--scan", path)
+        self.assertTrue(data["found"])
+        os.unlink(path)
+
+    def test_rsa_factor(self):
+        _, data = run_json("rsa", "factor", "--json", "3233")
+        self.assertTrue(data["found"])
+        self.assertEqual(sorted((data["p"], data["q"])), [53, 61])
 
 
 if __name__ == "__main__":

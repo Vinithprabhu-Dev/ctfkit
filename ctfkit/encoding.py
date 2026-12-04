@@ -6,6 +6,8 @@ import binascii
 import codecs
 import urllib.parse
 
+from . import output
+
 from .scoring import score_text
 
 SCHEMES = ("base64", "base32", "base58", "base85", "hex", "url", "rot13", "binary")
@@ -115,23 +117,37 @@ def decode_auto(text: str) -> list[tuple[str, bytes]]:
 
 
 def _run_encode(args: argparse.Namespace) -> None:
-    print(encode(args.scheme, args.text.encode("utf-8")))
+    result = encode(args.scheme, args.text.encode("utf-8"))
+    if args.json:
+        output.dump({"scheme": args.scheme, "result": result})
+        return
+    print(result)
 
 
 def _run_decode(args: argparse.Namespace) -> int:
     if args.scheme == "auto":
         found = decode_auto(args.text)
         if not found:
-            print("ctfkit: no scheme produced printable output")
+            if args.json:
+                output.dump({"found": []})
+            else:
+                print("ctfkit: no scheme produced printable output")
             return 1
-        for scheme, out in found:
-            print("[%s] %s" % (scheme, out.decode("utf-8")))
+        if args.json:
+            output.dump({"found": [{"scheme": scheme, "result": out.decode("utf-8")} for scheme, out in found]})
+        else:
+            for scheme, out in found:
+                print("[%s] %s" % (scheme, out.decode("utf-8")))
         return 0
     out = decode(args.scheme, args.text)
     try:
-        print(out.decode("utf-8"))
+        text = out.decode("utf-8")
     except UnicodeDecodeError:
-        print(out.hex())
+        text = None
+    if args.json:
+        output.dump({"scheme": args.scheme, "result": text if text is not None else out.hex(), "hex": out.hex() if text is None else None})
+        return 0
+    print(text if text is not None else out.hex())
     return 0
 
 
@@ -139,8 +155,10 @@ def register(sub: argparse._SubParsersAction) -> None:
     enc = sub.add_parser("encode", help="encode text (base64, base32, base58, base85, hex, url, rot13, binary)")
     enc.add_argument("scheme", choices=SCHEMES)
     enc.add_argument("text")
+    output.add_json_flag(enc)
     enc.set_defaults(func=_run_encode)
     dec = sub.add_parser("decode", help="decode text, or guess the scheme with 'auto'")
     dec.add_argument("scheme", choices=SCHEMES + ("auto",))
     dec.add_argument("text")
+    output.add_json_flag(dec)
     dec.set_defaults(func=_run_decode)

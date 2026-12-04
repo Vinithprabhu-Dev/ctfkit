@@ -2,6 +2,8 @@
 
 import argparse
 
+from . import output
+
 _TABLE = {
     "a": ".-", "b": "-...", "c": "-.-.", "d": "-..", "e": ".", "f": "..-.",
     "g": "--.", "h": "....", "i": "..", "j": ".---", "k": "-.-", "l": ".-..",
@@ -45,11 +47,16 @@ def decode(code: str) -> str:
 
 
 def _run(args: argparse.Namespace) -> None:
-    print(decode(args.text) if args.decode else encode(args.text))
+    result = decode(args.text) if args.decode else encode(args.text)
+    if args.json:
+        output.dump({"mode": "decode" if args.decode else "encode", "result": result})
+        return
+    print(result)
 
 
 def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("morse", help="Morse code encode and decode")
     p.add_argument("text")
     p.add_argument("-d", "--decode", action="store_true")
+    output.add_json_flag(p)
     p.set_defaults(func=_run)
