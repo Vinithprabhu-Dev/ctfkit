@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- `--json` for caesar --brute, affine --brute, railfence --brute,
+  vigenere-crack, xor --single, xor --crack and freq.
+- Full type hints across the package; mypy now runs with
+  disallow_untyped_defs.
+- Release workflow that builds and publishes to PyPI on a version tag.
+
 ## 0.5.1
 - `grid`: Playfair and Polybius square ciphers.
 
