@@ -23,11 +23,11 @@ Each item is tracked as a GitHub issue. Ideas are grouped by milestone.
 - [x] UDP scan for `portscan`
 
 ## v0.5: quality of life
-- `--json` output for every command (done for 12 of them)
+- [x] `--json` output for every command
 - [x] Shell completion scripts (bash, zsh)
-- Chain commands with pipes: `ctfkit decode auto | ctfkit ...`
+- [x] Chain commands with pipes: `ctfkit decode auto | ctfkit ...`
 - Publish to PyPI
-- [x] mypy in CI (full type hints still open)
+- [x] mypy in CI with full type hints
 
 ## Always
 - Every tool ships with unit tests.
