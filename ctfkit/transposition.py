@@ -1,5 +1,6 @@
 """Transposition ciphers: rail fence and columnar."""
 
+from . import output
 from .scoring import bigram_score, score_text
 
 
@@ -64,7 +65,14 @@ def columnar_decrypt(text, key):
 
 def _run_rail(args):
     if args.brute:
-        for rails, plain, score in railfence_bruteforce(args.text)[: args.top]:
+        results = railfence_bruteforce(args.text)[: args.top]
+        if args.json:
+            output.dump({"candidates": [
+                {"rails": rails, "score": score, "plaintext": plain}
+                for rails, plain, score in results
+            ]})
+            return 0
+        for rails, plain, score in results:
             print("%2d  %6.2f  %s" % (rails, score, plain))
         return 0
     func = railfence_decrypt if args.decrypt else railfence_encrypt
@@ -83,6 +91,7 @@ def register(sub):
     r.add_argument("-d", "--decrypt", action="store_true")
     r.add_argument("-b", "--brute", action="store_true")
     r.add_argument("--top", type=int, default=3)
+    output.add_json_flag(r)
     r.set_defaults(func=_run_rail)
     c = sub.add_parser("columnar", help="columnar transposition cipher")
     c.add_argument("key")

@@ -4,6 +4,8 @@ import string
 import sys
 from collections import Counter
 
+from . import output
+
 
 def letter_counts(text):
     """Count a-z letters, case-insensitively."""
@@ -26,11 +28,19 @@ def _run(args):
     if not total:
         print("no letters found")
         return 1
+    ioc = index_of_coincidence(text)
+    kind = "looks like a single-alphabet cipher or plain English" if ioc > 0.055 else "looks polyalphabetic or random"
+    if args.json:
+        output.dump({
+            "counts": dict(counts.most_common()),
+            "letters": total,
+            "index_of_coincidence": ioc,
+            "assessment": kind,
+        })
+        return 0
     for letter, count in counts.most_common():
         pct = 100.0 * count / total
         print("%s %5d %5.1f%% %s" % (letter, count, pct, "#" * int(pct)))
-    ioc = index_of_coincidence(text)
-    kind = "looks like a single-alphabet cipher or plain English" if ioc > 0.055 else "looks polyalphabetic or random"
     print("index of coincidence: %.4f (%s)" % (ioc, kind))
     return 0
 
@@ -38,4 +48,5 @@ def _run(args):
 def register(sub):
     p = sub.add_parser("freq", help="letter frequencies and index of coincidence")
     p.add_argument("text", nargs="?", help="text to analyse (default: stdin)")
+    output.add_json_flag(p)
     p.set_defaults(func=_run)

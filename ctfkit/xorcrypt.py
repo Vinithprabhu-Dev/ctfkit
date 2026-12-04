@@ -3,6 +3,7 @@
 import binascii
 import sys
 
+from . import output
 from .scoring import score_text
 
 # Score lost per key byte when ranking repeating-key guesses.
@@ -91,11 +92,25 @@ def _run_xor(args):
     data = _read_input(args)
     if args.crack:
         key, plain = crack_repeating_key(data)
+        if args.json:
+            output.dump({
+                "key": key.decode("latin-1"),
+                "key_hex": key.hex(),
+                "plaintext": plain.decode("latin-1"),
+            })
+            return 0
         print("key: %r (%s)" % (key.decode("latin-1"), key.hex()))
         print(plain.decode("latin-1"))
         return 0
     if args.single:
-        for key, plain, score in crack_single_byte(data):
+        results = crack_single_byte(data)
+        if args.json:
+            output.dump({"candidates": [
+                {"key": "0x%02x" % key, "score": score, "plaintext": plain.decode("latin-1")}
+                for key, plain, score in results
+            ]})
+            return 0
+        for key, plain, score in results:
             print("0x%02x  %6.2f  %s" % (key, score, plain.decode("latin-1")))
         return 0
     if not args.key:
@@ -112,4 +127,5 @@ def register(sub):
     p.add_argument("-k", "--key", help="key to XOR with")
     p.add_argument("--single", action="store_true", help="crack single-byte XOR")
     p.add_argument("--crack", action="store_true", help="crack repeating-key XOR")
+    output.add_json_flag(p)
     p.set_defaults(func=_run_xor)

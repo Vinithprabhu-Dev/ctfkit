@@ -65,8 +65,10 @@ $ ctfkit hashid 5d41402abc4b2a76b9719d911017c592
 
 ## JSON output
 
-`hashid`, `jwt`, `entropy`, `filetype`, `exif`, `passcheck`, `portscan` and
-`appended` accept `--json` for scripting.
+`hashid`, `jwt`, `entropy`, `filetype`, `exif`, `passcheck`, `portscan`,
+`appended`, `convert`, `zipinfo`, `headeraudit`, `pdfinfo` and `freq` accept
+`--json` for scripting, as do the brute force and cracking modes of `caesar`,
+`affine`, `railfence`, `vigenere-crack` and `xor`.
 
 ## Shell completion
 

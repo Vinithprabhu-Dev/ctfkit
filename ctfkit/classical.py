@@ -3,6 +3,7 @@
 import math
 import string
 
+from . import output
 from .freq import index_of_coincidence
 from .scoring import bigram_score, score_text
 
@@ -153,7 +154,14 @@ def affine_bruteforce(text):
 
 def _run_caesar(args):
     if args.brute:
-        for shift, plain, score in caesar_bruteforce(args.text)[: args.top]:
+        results = caesar_bruteforce(args.text)[: args.top]
+        if args.json:
+            output.dump({"candidates": [
+                {"shift": shift, "score": score, "plaintext": plain}
+                for shift, plain, score in results
+            ]})
+            return 0
+        for shift, plain, score in results:
             print("%2d  %6.2f  %s" % (shift, score, plain))
         return 0
     print(caesar(args.text, -args.shift if args.decrypt else args.shift))
@@ -161,7 +169,14 @@ def _run_caesar(args):
 
 def _run_affine(args):
     if args.brute:
-        for a, b, plain, score in affine_bruteforce(args.text)[: args.top]:
+        results = affine_bruteforce(args.text)[: args.top]
+        if args.json:
+            output.dump({"candidates": [
+                {"a": a, "b": b, "score": score, "plaintext": plain}
+                for a, b, plain, score in results
+            ]})
+            return 0
+        for a, b, plain, score in results:
             print("a=%-2d b=%-2d  %6.2f  %s" % (a, b, score, plain))
         return 0
     print(affine(args.text, args.a, args.b, decrypt=args.decrypt))
@@ -169,6 +184,9 @@ def _run_affine(args):
 
 def _run_vigenere_crack(args):
     key, plain = crack_vigenere(args.text, args.max_length)
+    if args.json:
+        output.dump({"key": key, "key_length": len(key), "plaintext": plain})
+        return 0
     print("key: %s" % key)
     print(plain)
 
@@ -188,6 +206,7 @@ def register(sub):
     c.add_argument("-d", "--decrypt", action="store_true")
     c.add_argument("-b", "--brute", action="store_true", help="try every shift, best guess first")
     c.add_argument("--top", type=int, default=5, help="results to show with --brute")
+    output.add_json_flag(c)
     c.set_defaults(func=_run_caesar)
     a = sub.add_parser("atbash", help="Atbash cipher")
     a.add_argument("text")
@@ -204,8 +223,10 @@ def register(sub):
     f.add_argument("-d", "--decrypt", action="store_true")
     f.add_argument("--brute", action="store_true")
     f.add_argument("--top", type=int, default=3)
+    output.add_json_flag(f)
     f.set_defaults(func=_run_affine)
     k = sub.add_parser("vigenere-crack", help="recover a Vigenere key from ciphertext")
     k.add_argument("text")
     k.add_argument("--max-length", type=int, default=20)
+    output.add_json_flag(k)
     k.set_defaults(func=_run_vigenere_crack)

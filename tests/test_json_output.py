@@ -98,5 +98,61 @@ class MoreJsonTests(unittest.TestCase):
         self.assertEqual((code, data), (1, {}))
 
 
+class CrackerJsonTests(unittest.TestCase):
+    def test_freq(self):
+        _, data = run_json("freq", "--json", "hello world")
+        self.assertEqual(data["counts"]["l"], 3)
+        self.assertEqual(data["letters"], 10)
+        self.assertIn("index_of_coincidence", data)
+
+    def test_caesar_brute(self):
+        _, data = run_json("caesar", "--brute", "--top", "1", "--json", "Khoor Zruog, wklv lv d whvw")
+        best = data["candidates"][0]
+        self.assertEqual(best["shift"], 3)
+        self.assertEqual(best["plaintext"], "Hello World, this is a test")
+
+    def test_affine_brute(self):
+        from ctfkit.classical import affine
+        cipher = affine("meet me at the old bridge at midnight", 5, 8)
+        _, data = run_json("affine", "--brute", "--top", "1", "--json", cipher)
+        best = data["candidates"][0]
+        self.assertEqual((best["a"], best["b"]), (5, 8))
+        self.assertEqual(best["plaintext"], "meet me at the old bridge at midnight")
+
+    def test_vigenere_crack(self):
+        from ctfkit.classical import vigenere
+        from tests.test_classical import SAMPLE
+        cipher = vigenere(SAMPLE, "lemon")
+        _, data = run_json("vigenere-crack", "--json", cipher)
+        self.assertEqual(data["key"], "lemon")
+        self.assertEqual(data["key_length"], 5)
+        self.assertEqual(data["plaintext"], SAMPLE)
+
+    def test_xor_single(self):
+        from ctfkit.xorcrypt import xor_bytes
+        enc = xor_bytes(b"meet me at the old bridge at midnight", b"\x2a")
+        _, data = run_json("xor", "--single", "--json", "--hex", enc.hex())
+        best = data["candidates"][0]
+        self.assertEqual(best["key"], "0x2a")
+        self.assertEqual(best["plaintext"], "meet me at the old bridge at midnight")
+
+    def test_xor_crack(self):
+        from ctfkit.xorcrypt import xor_bytes
+        from tests.test_xorcrypt import PLAIN
+        enc = xor_bytes(PLAIN, b"ICE")
+        _, data = run_json("xor", "--crack", "--json", "--hex", enc.hex())
+        self.assertEqual(data["key"], "ICE")
+        self.assertEqual(data["key_hex"], "494345")
+        self.assertEqual(data["plaintext"], PLAIN.decode("latin-1"))
+
+    def test_railfence_brute(self):
+        from ctfkit.transposition import railfence_encrypt
+        cipher = railfence_encrypt("defend the east wall of the castle tonight", 3)
+        _, data = run_json("railfence", "--brute", "--top", "1", "--json", cipher)
+        best = data["candidates"][0]
+        self.assertEqual(best["rails"], 3)
+        self.assertEqual(best["plaintext"], "defend the east wall of the castle tonight")
+
+
 if __name__ == "__main__":
     unittest.main()
