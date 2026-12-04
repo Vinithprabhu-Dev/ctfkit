@@ -1,5 +1,6 @@
 """Hash text or files, and crack hashes with a wordlist."""
 
+import argparse
 import hashlib
 
 from . import hashid
@@ -17,11 +18,11 @@ _CRACKABLE = {
 ALGORITHMS = ("md5", "sha1", "sha224", "sha256", "sha384", "sha512", "sha3_256", "blake2b")
 
 
-def hash_bytes(algorithm, data):
+def hash_bytes(algorithm: str, data: bytes) -> str:
     return hashlib.new(algorithm, data).hexdigest()
 
 
-def hash_file(algorithm, path, chunk=1 << 16):
+def hash_file(algorithm: str, path: str, chunk: int = 1 << 16) -> str:
     digest = hashlib.new(algorithm)
     with open(path, "rb") as handle:
         for block in iter(lambda: handle.read(chunk), b""):
@@ -29,12 +30,12 @@ def hash_file(algorithm, path, chunk=1 << 16):
     return digest.hexdigest()
 
 
-def candidate_algorithms(target):
+def candidate_algorithms(target: str) -> list[str]:
     """Algorithms worth trying for a hash string."""
     return [_CRACKABLE[n] for n in hashid.identify(target) if n in _CRACKABLE]
 
 
-def crack(target, wordlist_path, algorithm=None):
+def crack(target: str, wordlist_path: str, algorithm: str | None = None) -> tuple[str, str] | None:
     """Return (password, algorithm) if found in the wordlist, else None."""
     target = target.strip().lower()
     algorithms = [algorithm] if algorithm else candidate_algorithms(target)
@@ -49,14 +50,14 @@ def crack(target, wordlist_path, algorithm=None):
     return None
 
 
-def _run_hash(args):
+def _run_hash(args: argparse.Namespace) -> None:
     if args.file:
         print(hash_file(args.algorithm, args.value))
     else:
         print(hash_bytes(args.algorithm, args.value.encode("utf-8")))
 
 
-def _run_crack(args):
+def _run_crack(args: argparse.Namespace) -> int:
     found = crack(args.hash, args.wordlist, args.algorithm)
     if not found:
         print("not found in %s" % args.wordlist)
@@ -65,7 +66,7 @@ def _run_crack(args):
     return 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     h = sub.add_parser("hash", help="hash text, or a file with --file")
     h.add_argument("value")
     h.add_argument("-a", "--algorithm", choices=ALGORITHMS, default="sha256")

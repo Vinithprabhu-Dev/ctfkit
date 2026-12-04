@@ -1,5 +1,6 @@
 """Encode and decode the formats that show up in CTF challenges."""
 
+import argparse
 import base64
 import binascii
 import codecs
@@ -12,7 +13,7 @@ SCHEMES = ("base64", "base32", "base58", "base85", "hex", "url", "rot13", "binar
 _B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
 
-def _b58encode(data):
+def _b58encode(data: bytes) -> str:
     zeros = len(data) - len(data.lstrip(b"\x00"))
     num = int.from_bytes(data, "big")
     out = ""
@@ -22,7 +23,7 @@ def _b58encode(data):
     return "1" * zeros + out
 
 
-def _b58decode(text):
+def _b58decode(text: str) -> bytes:
     zeros = len(text) - len(text.lstrip("1"))
     num = 0
     for ch in text:
@@ -34,7 +35,7 @@ def _b58decode(text):
     return b"\x00" * zeros + body
 
 
-def _is_printable(data):
+def _is_printable(data: bytes) -> bool:
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
@@ -42,7 +43,7 @@ def _is_printable(data):
     return len(text) > 0 and all(c.isprintable() or c in "\n\r\t" for c in text)
 
 
-def encode(scheme, data):
+def encode(scheme: str, data: bytes) -> str:
     """Encode bytes and return a str."""
     if scheme == "base64":
         return base64.b64encode(data).decode("ascii")
@@ -63,7 +64,7 @@ def encode(scheme, data):
     raise ValueError("unknown scheme: %s" % scheme)
 
 
-def decode(scheme, text):
+def decode(scheme: str, text: str) -> bytes:
     """Decode a str and return bytes."""
     text = text.strip()
     if scheme == "base64":
@@ -93,7 +94,7 @@ def decode(scheme, text):
     raise ValueError("unknown scheme: %s" % scheme)
 
 
-def decode_auto(text):
+def decode_auto(text: str) -> list[tuple[str, bytes]]:
     """Try every scheme and return [(scheme, bytes)] for printable results."""
     results = []
     for scheme in SCHEMES:
@@ -113,11 +114,11 @@ def decode_auto(text):
     return results
 
 
-def _run_encode(args):
+def _run_encode(args: argparse.Namespace) -> None:
     print(encode(args.scheme, args.text.encode("utf-8")))
 
 
-def _run_decode(args):
+def _run_decode(args: argparse.Namespace) -> int:
     if args.scheme == "auto":
         found = decode_auto(args.text)
         if not found:
@@ -131,9 +132,10 @@ def _run_decode(args):
         print(out.decode("utf-8"))
     except UnicodeDecodeError:
         print(out.hex())
+    return 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     enc = sub.add_parser("encode", help="encode text (base64, base32, base58, base85, hex, url, rot13, binary)")
     enc.add_argument("scheme", choices=SCHEMES)
     enc.add_argument("text")

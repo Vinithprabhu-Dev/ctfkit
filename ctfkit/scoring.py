@@ -1,6 +1,7 @@
 """Score how much a piece of text looks like English. Used by the crackers."""
 
 import re
+from typing import Union
 
 # Approximate relative frequency of letters in English text, plus space.
 _FREQ = {
@@ -11,7 +12,7 @@ _FREQ = {
 }
 
 
-def score_text(data):
+def score_text(data: Union[str, bytes]) -> float:
     """Return a score where higher means more English-like.
 
     Accepts str or bytes. Control characters and bytes above 127 are penalised
@@ -39,7 +40,7 @@ _COMMON_BIGRAMS = frozenset(
 )
 
 
-def bigram_score(data):
+def bigram_score(data: Union[str, bytes]) -> float:
     """Fraction of letter pairs inside words that are common English bigrams.
 
     score_text only looks at single letters, so it cannot tell a transposed

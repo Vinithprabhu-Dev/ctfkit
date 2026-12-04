@@ -1,5 +1,6 @@
 """Estimate password strength without sending the password anywhere."""
 
+import argparse
 import getpass
 import math
 import string
@@ -14,7 +15,7 @@ COMMON = {
 _WALKS = ("qwertyuiop", "asdfghjkl", "zxcvbnm", "1234567890")
 
 
-def charset_size(password):
+def charset_size(password: str) -> int:
     size = 0
     if any(c in string.ascii_lowercase for c in password):
         size += 26
@@ -29,13 +30,13 @@ def charset_size(password):
     return size
 
 
-def entropy_bits(password):
+def entropy_bits(password: str) -> float:
     """Naive upper bound: length * log2(character pool size)."""
     pool = charset_size(password)
     return len(password) * math.log2(pool) if pool else 0.0
 
 
-def problems(password):
+def problems(password: str) -> list[str]:
     found = []
     lowered = password.lower()
     if lowered in COMMON:
@@ -53,7 +54,7 @@ def problems(password):
     return found
 
 
-def rating(password):
+def rating(password: str) -> str:
     bits = entropy_bits(password)
     if problems_blocking(password):
         bits = min(bits, 28.0)
@@ -68,11 +69,11 @@ def rating(password):
     return "very strong"
 
 
-def problems_blocking(password):
+def problems_blocking(password: str) -> bool:
     return password.lower() in COMMON
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> int:
     password = args.password if args.password is not None else getpass.getpass("password: ")
     if args.json:
         output.dump({"length": len(password), "entropy_bits": entropy_bits(password),
@@ -86,7 +87,7 @@ def _run(args):
     return 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("passcheck", help="rate a password locally (prompts if none given)")
     p.add_argument("password", nargs="?", help="avoid this form: it lands in shell history")
     output.add_json_flag(p)

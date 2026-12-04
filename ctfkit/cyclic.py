@@ -1,7 +1,9 @@
 """De Bruijn cyclic patterns for finding buffer overflow offsets."""
 
+import argparse
 import itertools
 import string
+from typing import Iterator
 
 ALPHABET = string.ascii_lowercase
 
@@ -9,7 +11,7 @@ ALPHABET = string.ascii_lowercase
 DEFAULT_SEARCH_LIMIT = 200_000
 
 
-def iter_de_bruijn(alphabet, n):
+def iter_de_bruijn(alphabet: str, n: int) -> Iterator[str]:
     """Yield the de Bruijn sequence B(k, n) one character at a time.
 
     It is lazy, so a short prefix of a huge sequence (26**8 characters) is cheap.
@@ -17,7 +19,7 @@ def iter_de_bruijn(alphabet, n):
     k = len(alphabet)
     a = [0] * k * n
 
-    def db(t, p):
+    def db(t: int, p: int) -> Iterator[str]:
         if t > n:
             if n % p == 0:
                 for i in range(1, p + 1):
@@ -32,12 +34,12 @@ def iter_de_bruijn(alphabet, n):
     return db(1, 1)
 
 
-def de_bruijn(alphabet, n):
+def de_bruijn(alphabet: str, n: int) -> str:
     """The whole sequence as a string. Only use this for small alphabets and n."""
     return "".join(iter_de_bruijn(alphabet, n))
 
 
-def pattern(length, n=4, alphabet=ALPHABET):
+def pattern(length: int, n: int = 4, alphabet: str = ALPHABET) -> str:
     """First `length` characters of the cyclic pattern. Every n-gram is unique."""
     if length > len(alphabet) ** n:
         raise ValueError("pattern of %d is longer than the %d available for n=%d"
@@ -45,7 +47,8 @@ def pattern(length, n=4, alphabet=ALPHABET):
     return "".join(itertools.islice(iter_de_bruijn(alphabet, n), length))
 
 
-def find_offset(value, n=4, alphabet=ALPHABET, max_length=DEFAULT_SEARCH_LIMIT):
+def find_offset(value: str | int, n: int = 4, alphabet: str = ALPHABET,
+                max_length: int = DEFAULT_SEARCH_LIMIT) -> int | None:
     """Offset of a crashed address or substring inside the pattern, or None.
 
     `value` may be text, or an int holding the little-endian bytes of the pattern
@@ -62,7 +65,7 @@ def find_offset(value, n=4, alphabet=ALPHABET, max_length=DEFAULT_SEARCH_LIMIT):
     return pos if pos != -1 else None
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> int:
     if args.find is not None:
         text = args.find
         if text.lower().startswith("0x"):
@@ -75,9 +78,10 @@ def _run(args):
         print("offset %d" % offset)
         return 0
     print(pattern(args.length, args.n))
+    return 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("cyclic", help="cyclic pattern generator and offset finder")
     p.add_argument("length", type=int, nargs="?", default=100, help="pattern length to print")
     p.add_argument("-n", type=int, default=4, help="unique sequence length (4 for 32-bit, 8 for 64-bit)")

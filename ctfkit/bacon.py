@@ -1,9 +1,10 @@
 """Bacon cipher, using the 26-letter variant (I and J, U and V get their own codes)."""
 
+import argparse
 import string
 
 
-def _code(index):
+def _code(index: int) -> str:
     return format(index, "05b").replace("0", "a").replace("1", "b")
 
 
@@ -11,12 +12,12 @@ _ENCODE = {ch: _code(i) for i, ch in enumerate(string.ascii_lowercase)}
 _DECODE = {code: ch for ch, code in _ENCODE.items()}
 
 
-def encode(text):
+def encode(text: str) -> str:
     """Letters become groups of five a/b symbols. Other characters are dropped."""
     return " ".join(_ENCODE[ch] for ch in text.lower() if ch in _ENCODE)
 
 
-def decode(text):
+def decode(text: str) -> str:
     """Accepts a/b, A/B, 0/1 in any grouping. Case is ignored."""
     symbols = []
     for ch in text.lower():
@@ -36,11 +37,11 @@ def decode(text):
     return "".join(out)
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> None:
     print(decode(args.text) if args.decode else encode(args.text))
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("bacon", help="Bacon cipher encode and decode")
     p.add_argument("text")
     p.add_argument("-d", "--decode", action="store_true")

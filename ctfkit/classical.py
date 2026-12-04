@@ -1,5 +1,6 @@
 """Classical ciphers: Caesar, Atbash and Vigenere."""
 
+import argparse
 import math
 import string
 
@@ -11,7 +12,7 @@ _LOWER = string.ascii_lowercase
 _UPPER = string.ascii_uppercase
 
 
-def _shift_char(ch, shift):
+def _shift_char(ch: str, shift: int) -> str:
     if ch in _LOWER:
         return _LOWER[(_LOWER.index(ch) + shift) % 26]
     if ch in _UPPER:
@@ -19,12 +20,12 @@ def _shift_char(ch, shift):
     return ch
 
 
-def caesar(text, shift):
+def caesar(text: str, shift: int) -> str:
     """Shift letters by `shift` positions. Other characters pass through."""
     return "".join(_shift_char(ch, shift) for ch in text)
 
 
-def caesar_bruteforce(text):
+def caesar_bruteforce(text: str) -> list[tuple[int, str, float]]:
     """Try all 25 shifts. Returns [(shift, plaintext, score)] best first."""
     results = []
     for shift in range(1, 26):
@@ -34,7 +35,7 @@ def caesar_bruteforce(text):
     return results
 
 
-def atbash(text):
+def atbash(text: str) -> str:
     """Atbash maps a to z, b to y and so on. It is its own inverse."""
     out = []
     for ch in text:
@@ -47,7 +48,7 @@ def atbash(text):
     return "".join(out)
 
 
-def vigenere(text, key, decrypt=False):
+def vigenere(text: str, key: str, decrypt: bool = False) -> str:
     """Vigenere cipher. The key advances only on letters."""
     shifts = [ord(k) - ord("a") for k in key.lower() if k.isalpha()]
     if not shifts:
@@ -74,11 +75,11 @@ _ENGLISH_LETTERS = {
 }
 
 
-def _letters_only(text):
+def _letters_only(text: str) -> str:
     return "".join(c for c in text.lower() if c in _LOWER)
 
 
-def guess_vigenere_key_length(text, max_length=20):
+def guess_vigenere_key_length(text: str, max_length: int = 20) -> int:
     """Pick the shortest key length whose columns look like English (IoC near 0.066)."""
     letters = _letters_only(text)
     scored = []
@@ -98,7 +99,7 @@ def guess_vigenere_key_length(text, max_length=20):
     return max(scored, key=lambda item: item[1])[0]
 
 
-def _best_shift(column):
+def _best_shift(column: str) -> int:
     """Caesar shift that makes the column's letter distribution closest to English."""
     n = len(column)
     best_shift, best_cost = 0, None
@@ -114,7 +115,7 @@ def _best_shift(column):
     return best_shift
 
 
-def crack_vigenere(text, max_length=20):
+def crack_vigenere(text: str, max_length: int = 20) -> tuple[str, str]:
     """Recover a Vigenere key from ciphertext alone. Returns (key, plaintext)."""
     letters = _letters_only(text)
     length = guess_vigenere_key_length(text, max_length)
@@ -122,11 +123,11 @@ def crack_vigenere(text, max_length=20):
     return key, vigenere(text, key, decrypt=True)
 
 
-def affine(text, a, b, decrypt=False):
+def affine(text: str, a: int, b: int, decrypt: bool = False) -> str:
     """Affine cipher: E(x) = a*x + b mod 26. `a` must be coprime with 26."""
     if math.gcd(a, 26) != 1:
         raise ValueError("a must be coprime with 26 (1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25)")
-    inv = pow(a, -1, 26) if decrypt else None
+    inv = pow(a, -1, 26) if decrypt else 0
     out = []
     for ch in text:
         if ch in _LOWER or ch in _UPPER:
@@ -139,7 +140,7 @@ def affine(text, a, b, decrypt=False):
     return "".join(out)
 
 
-def affine_bruteforce(text):
+def affine_bruteforce(text: str) -> list[tuple[int, int, str, float]]:
     """Try all 312 valid keys. Returns [(a, b, plaintext, score)] best first."""
     results = []
     for a in range(1, 26, 2):
@@ -152,7 +153,7 @@ def affine_bruteforce(text):
     return results
 
 
-def _run_caesar(args):
+def _run_caesar(args: argparse.Namespace) -> int:
     if args.brute:
         results = caesar_bruteforce(args.text)[: args.top]
         if args.json:
@@ -165,9 +166,10 @@ def _run_caesar(args):
             print("%2d  %6.2f  %s" % (shift, score, plain))
         return 0
     print(caesar(args.text, -args.shift if args.decrypt else args.shift))
+    return 0
 
 
-def _run_affine(args):
+def _run_affine(args: argparse.Namespace) -> int:
     if args.brute:
         results = affine_bruteforce(args.text)[: args.top]
         if args.json:
@@ -180,26 +182,28 @@ def _run_affine(args):
             print("a=%-2d b=%-2d  %6.2f  %s" % (a, b, score, plain))
         return 0
     print(affine(args.text, args.a, args.b, decrypt=args.decrypt))
+    return 0
 
 
-def _run_vigenere_crack(args):
+def _run_vigenere_crack(args: argparse.Namespace) -> int:
     key, plain = crack_vigenere(args.text, args.max_length)
     if args.json:
         output.dump({"key": key, "key_length": len(key), "plaintext": plain})
         return 0
     print("key: %s" % key)
     print(plain)
+    return 0
 
 
-def _run_atbash(args):
+def _run_atbash(args: argparse.Namespace) -> None:
     print(atbash(args.text))
 
 
-def _run_vigenere(args):
+def _run_vigenere(args: argparse.Namespace) -> None:
     print(vigenere(args.text, args.key, decrypt=args.decrypt))
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     c = sub.add_parser("caesar", help="Caesar cipher, with brute force")
     c.add_argument("text")
     c.add_argument("-s", "--shift", type=int, default=3)

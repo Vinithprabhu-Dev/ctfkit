@@ -1,5 +1,6 @@
 """Letter frequency analysis and index of coincidence."""
 
+import argparse
 import string
 import sys
 from collections import Counter
@@ -7,12 +8,12 @@ from collections import Counter
 from . import output
 
 
-def letter_counts(text):
+def letter_counts(text: str) -> Counter:
     """Count a-z letters, case-insensitively."""
     return Counter(c for c in text.lower() if c in string.ascii_lowercase)
 
 
-def index_of_coincidence(text):
+def index_of_coincidence(text: str) -> float:
     """About 0.066 for English, about 0.038 for uniformly random letters."""
     counts = letter_counts(text)
     n = sum(counts.values())
@@ -21,7 +22,7 @@ def index_of_coincidence(text):
     return sum(c * (c - 1) for c in counts.values()) / (n * (n - 1))
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> int:
     text = args.text if args.text is not None else sys.stdin.read()
     counts = letter_counts(text)
     total = sum(counts.values())
@@ -45,7 +46,7 @@ def _run(args):
     return 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("freq", help="letter frequencies and index of coincidence")
     p.add_argument("text", nargs="?", help="text to analyse (default: stdin)")
     output.add_json_flag(p)

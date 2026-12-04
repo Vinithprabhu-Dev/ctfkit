@@ -1,23 +1,25 @@
 """Decode and sanity-check JSON Web Tokens. Signatures are never verified."""
 
+import argparse
 import base64
 import binascii
 import hashlib
 import hmac
 import json
 import time
+from typing import Any
 
 from . import output
 
 
-def _b64url(part):
+def _b64url(part: str) -> bytes:
     try:
         return base64.urlsafe_b64decode(part + "=" * (-len(part) % 4))
     except (binascii.Error, ValueError):
         raise ValueError("token part is not valid base64url")
 
 
-def decode(token):
+def decode(token: str) -> tuple[Any, Any, bytes]:
     """Return (header, payload, signature_bytes). Raises ValueError if malformed."""
     parts = token.strip().split(".")
     if len(parts) != 3:
@@ -30,7 +32,7 @@ def decode(token):
     return header, payload, _b64url(parts[2]) if parts[2] else b""
 
 
-def audit(header, payload, signature, now=None):
+def audit(header: Any, payload: Any, signature: bytes, now: float | None = None) -> list[str]:
     """Return a list of human-readable warnings about the token."""
     now = time.time() if now is None else now
     warnings = []
@@ -57,12 +59,12 @@ def audit(header, payload, signature, now=None):
 _HMAC_ALGS = {"HS256": hashlib.sha256, "HS384": hashlib.sha384, "HS512": hashlib.sha512}
 
 
-def signing_input(token):
+def signing_input(token: str) -> bytes:
     """The 'header.payload' part that the signature covers."""
     return token.strip().rsplit(".", 1)[0].encode("ascii")
 
 
-def check_secret(token, secret):
+def check_secret(token: str, secret: bytes) -> bool:
     """True if `secret` (bytes) produces the token's HMAC signature."""
     header, _, signature = decode(token)
     digest = _HMAC_ALGS.get(str(header.get("alg", "")).upper())
@@ -72,7 +74,7 @@ def check_secret(token, secret):
     return hmac.compare_digest(expected, signature)
 
 
-def crack_secret(token, wordlist_path):
+def crack_secret(token: str, wordlist_path: str) -> str | None:
     """Return the secret from the wordlist that signs the token, or None."""
     with open(wordlist_path, "rb") as handle:
         for line in handle:
@@ -82,7 +84,7 @@ def crack_secret(token, wordlist_path):
     return None
 
 
-def _run_crack(args):
+def _run_crack(args: argparse.Namespace) -> int:
     secret = crack_secret(args.token, args.wordlist)
     if secret is None:
         print("secret not in %s" % args.wordlist)
@@ -91,7 +93,7 @@ def _run_crack(args):
     return 0
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> int:
     header, payload, signature = decode(args.token)
     if args.json:
         output.dump({"header": header, "payload": payload,
@@ -106,7 +108,7 @@ def _run(args):
     return 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("jwt", help="decode a JWT and flag common weaknesses")
     p.add_argument("token")
     output.add_json_flag(p)

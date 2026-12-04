@@ -1,5 +1,7 @@
 """Morse code encoder and decoder."""
 
+import argparse
+
 _TABLE = {
     "a": ".-", "b": "-...", "c": "-.-.", "d": "-..", "e": ".", "f": "..-.",
     "g": "--.", "h": "....", "i": "..", "j": ".---", "k": "-.-", "l": ".-..",
@@ -16,7 +18,7 @@ _TABLE = {
 _REVERSE = {code: ch for ch, code in _TABLE.items()}
 
 
-def encode(text):
+def encode(text: str) -> str:
     """Letters are separated by a space, words by ' / '."""
     words = []
     for word in text.lower().split():
@@ -27,7 +29,7 @@ def encode(text):
     return " / ".join(words)
 
 
-def decode(code):
+def decode(code: str) -> str:
     """Accepts '/' or three spaces between words. Dots may be written as '.' or '·'."""
     code = code.replace("\u00b7", ".").replace("_", "-").strip()
     words = []
@@ -42,11 +44,11 @@ def decode(code):
     return " ".join(words)
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> None:
     print(decode(args.text) if args.decode else encode(args.text))
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("morse", help="Morse code encode and decode")
     p.add_argument("text")
     p.add_argument("-d", "--decode", action="store_true")

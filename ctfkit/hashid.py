@@ -1,5 +1,6 @@
 """Identify likely hash types from format and length."""
 
+import argparse
 import re
 
 from . import output
@@ -27,7 +28,7 @@ _BY_LENGTH = {
 }
 
 
-def identify(value):
+def identify(value: str) -> list[str]:
     """Return a list of likely hash names, most likely first."""
     value = value.strip()
     for pattern, names in _PREFIXED:
@@ -38,7 +39,7 @@ def identify(value):
     return []
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> int:
     if args.json:
         output.dump({v: identify(v) for v in args.hashes})
         return 0
@@ -48,7 +49,7 @@ def _run(args):
     return 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("hashid", help="guess the type of a hash")
     p.add_argument("hashes", nargs="+")
     output.add_json_flag(p)

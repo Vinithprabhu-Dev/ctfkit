@@ -1,13 +1,15 @@
 """Grid ciphers: Playfair and the Polybius square."""
 
+import argparse
+
 ALPHABET = "ABCDEFGHIKLMNOPQRSTUVWXYZ"  # 25 letters, J is folded into I
 
 
-def _clean(text):
+def _clean(text: str) -> str:
     return "".join("I" if c == "J" else c for c in text.upper() if c.isalpha())
 
 
-def make_square(key):
+def make_square(key: str) -> str:
     """Build a 5x5 square from a keyword. Returns a 25-character string."""
     seen = []
     for ch in _clean(key) + ALPHABET:
@@ -16,7 +18,7 @@ def make_square(key):
     return "".join(seen)
 
 
-def _pairs(text, pad="X"):
+def _pairs(text: str, pad: str = "X") -> list[tuple[str, str]]:
     """Split into digraphs, separating double letters with a pad and padding the end."""
     letters = list(_clean(text))
     pairs = []
@@ -36,7 +38,7 @@ def _pairs(text, pad="X"):
     return pairs
 
 
-def _shift_pair(square, a, b, step):
+def _shift_pair(square: str, a: str, b: str, step: int) -> tuple[str, str]:
     ra, ca = divmod(square.index(a), 5)
     rb, cb = divmod(square.index(b), 5)
     if ra == rb:
@@ -46,18 +48,18 @@ def _shift_pair(square, a, b, step):
     return square[ra * 5 + cb], square[rb * 5 + ca]
 
 
-def playfair_encrypt(text, key):
+def playfair_encrypt(text: str, key: str) -> str:
     square = make_square(key)
     return "".join(x + y for x, y in (_shift_pair(square, a, b, 1) for a, b in _pairs(text)))
 
 
-def playfair_decrypt(text, key):
+def playfair_decrypt(text: str, key: str) -> str:
     """Decrypt. Padding letters are left in place, since they cannot be told apart from real text."""
     square = make_square(key)
     letters = _clean(text)
     if len(letters) % 2:
         raise ValueError("Playfair ciphertext must have an even number of letters")
-    out = []
+    out: list[str] = []
     for i in range(0, len(letters), 2):
         a, b = letters[i], letters[i + 1]
         if a == b:
@@ -66,13 +68,13 @@ def playfair_decrypt(text, key):
     return "".join(out)
 
 
-def polybius_encrypt(text, key=""):
+def polybius_encrypt(text: str, key: str = "") -> str:
     """Each letter becomes its row and column digits (1-5), e.g. H -> 23."""
     square = make_square(key)
     return " ".join("%d%d" % (square.index(c) // 5 + 1, square.index(c) % 5 + 1) for c in _clean(text))
 
 
-def polybius_decrypt(text, key=""):
+def polybius_decrypt(text: str, key: str = "") -> str:
     square = make_square(key)
     digits = [c for c in text if c.isdigit()]
     if len(digits) % 2:
@@ -86,7 +88,7 @@ def polybius_decrypt(text, key=""):
     return "".join(out)
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> None:
     funcs = {
         ("playfair", False): playfair_encrypt, ("playfair", True): playfair_decrypt,
         ("polybius", False): polybius_encrypt, ("polybius", True): polybius_decrypt,
@@ -94,7 +96,7 @@ def _run(args):
     print(funcs[(args.cipher, args.decrypt)](args.text, args.key))
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("grid", help="Playfair and Polybius square ciphers")
     p.add_argument("cipher", choices=["playfair", "polybius"])
     p.add_argument("text")
