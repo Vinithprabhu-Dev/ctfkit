@@ -1,6 +1,8 @@
 """Inspect PDFs for risky features and hidden data, without parsing the whole format."""
 
+import argparse
 import re
+from typing import Any
 
 from . import output
 
@@ -20,19 +22,19 @@ _INFO_KEYS = (b"Title", b"Author", b"Subject", b"Keywords", b"Creator", b"Produc
               b"CreationDate", b"ModDate")
 
 
-def parse_version(data):
+def parse_version(data: bytes) -> str | None:
     match = re.match(rb"%PDF-(\d\.\d)", data[:1024])
     return match.group(1).decode() if match else None
 
 
-def count_markers(data):
+def count_markers(data: bytes) -> dict[str, int]:
     """Count risky name tokens. Names written with #xx escapes are decoded first."""
     text = re.sub(rb"#([0-9A-Fa-f]{2})", lambda m: bytes([int(m.group(1), 16)]), data)
     return {name.decode(): len(re.findall(re.escape(name) + rb"(?![A-Za-z])", text))
             for name in RISKY if re.search(re.escape(name) + rb"(?![A-Za-z])", text)}
 
 
-def info_fields(data):
+def info_fields(data: bytes) -> dict[str, str]:
     """Pull simple literal strings from the document info dictionary."""
     fields = {}
     for key in _INFO_KEYS:
@@ -42,7 +44,7 @@ def info_fields(data):
     return fields
 
 
-def inspect(data):
+def inspect(data: bytes) -> dict[str, Any]:
     if not data.lstrip()[:5] == b"%PDF-" and parse_version(data) is None:
         raise ValueError("no %PDF header, not a PDF")
     eof_count = len(re.findall(rb"%%EOF", data))
@@ -58,7 +60,7 @@ def inspect(data):
     }
 
 
-def findings(report):
+def findings(report: dict[str, Any]) -> list[str]:
     out = []
     if report["eof_markers"] > 1:
         out.append("%d %%EOF markers: the file was updated incrementally, older versions may be recoverable"
@@ -72,7 +74,7 @@ def findings(report):
     return out
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> int:
     with open(args.file, "rb") as handle:
         report = inspect(handle.read())
     report["findings"] = findings(report)
@@ -89,7 +91,7 @@ def _run(args):
     return 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("pdfinfo", help="find JavaScript, embedded files and hidden revisions in a PDF")
     p.add_argument("file")
     output.add_json_flag(p)

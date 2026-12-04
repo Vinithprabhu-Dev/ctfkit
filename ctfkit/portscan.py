@@ -1,5 +1,6 @@
 """A small threaded TCP connect scanner. Only scan hosts you are allowed to test."""
 
+import argparse
 import socket
 from concurrent.futures import ThreadPoolExecutor
 
@@ -11,7 +12,7 @@ TOP_PORTS = [21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143, 443, 445, 993, 995
              1433, 1723, 3306, 3389, 5432, 5900, 6379, 8000, 8080, 8443, 9200, 27017]
 
 
-def parse_ports(spec):
+def parse_ports(spec: str) -> list[int]:
     """Parse '22,80,8000-8010' into a sorted list of unique ports."""
     ports: set[int] = set()
     for chunk in spec.split(","):
@@ -19,8 +20,8 @@ def parse_ports(spec):
         if not chunk:
             continue
         if "-" in chunk:
-            low, high = chunk.split("-", 1)
-            low, high = int(low), int(high)
+            low_s, high_s = chunk.split("-", 1)
+            low, high = int(low_s), int(high_s)
             if low > high:
                 raise ValueError("bad port range: %s" % chunk)
             ports.update(range(low, high + 1))
@@ -33,7 +34,7 @@ def parse_ports(spec):
     return sorted(ports)
 
 
-def check_port(host, port, timeout=1.0):
+def check_port(host: str, port: int, timeout: float = 1.0) -> bool:
     try:
         with socket.create_connection((host, port), timeout=timeout):
             return True
@@ -41,14 +42,14 @@ def check_port(host, port, timeout=1.0):
         return False
 
 
-def service_name(port):
+def service_name(port: int) -> str:
     try:
         return socket.getservbyport(port, "tcp")
     except OSError:
         return "unknown"
 
 
-def grab_banner(host, port, timeout=2.0, probe=b"", max_bytes=256):
+def grab_banner(host: str, port: int, timeout: float = 2.0, probe: bytes = b"", max_bytes: int = 256) -> str:
     """Connect and return whatever the service says first, or "" if it stays silent.
 
     Many services (SSH, FTP, SMTP) announce themselves. For others, pass a
@@ -65,7 +66,7 @@ def grab_banner(host, port, timeout=2.0, probe=b"", max_bytes=256):
     return data.decode("latin-1").strip()
 
 
-def probe_udp(host, port, timeout=1.0, payload=b"\x00", max_bytes=512):
+def probe_udp(host: str, port: int, timeout: float = 1.0, payload: bytes = b"\x00", max_bytes: int = 512) -> str:
     """Send one datagram and report what came back.
 
     Returns "open" if a reply arrived, "closed" if the host sent an ICMP
@@ -87,14 +88,14 @@ def probe_udp(host, port, timeout=1.0, payload=b"\x00", max_bytes=512):
     return "open"
 
 
-def scan(host, ports, timeout=1.0, workers=100):
+def scan(host: str, ports: list[int], timeout: float = 1.0, workers: int = 100) -> list[int]:
     """Return the sorted list of open ports."""
     with ThreadPoolExecutor(max_workers=workers) as pool:
         results = list(pool.map(lambda p: check_port(host, p, timeout), ports))
     return [port for port, is_open in zip(ports, results) if is_open]
 
 
-def _run_udp(args, address, ports):
+def _run_udp(args: argparse.Namespace, address: str, ports: list[int]) -> int:
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         states = list(pool.map(lambda p: probe_udp(address, p, args.timeout), ports))
     rows = [(port, state) for port, state in zip(ports, states) if state != "closed"]
@@ -108,7 +109,7 @@ def _run_udp(args, address, ports):
     return 0
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> int:
     ports = TOP_PORTS if args.ports == "top" else parse_ports(args.ports)
     address = socket.gethostbyname(args.host)
     if args.udp:
@@ -137,7 +138,7 @@ def _run(args):
     return 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("portscan", help="TCP connect scan (authorised targets only)")
     p.add_argument("host")
     p.add_argument("-p", "--ports", default="top", help="'top', or a list like 22,80,8000-8100")

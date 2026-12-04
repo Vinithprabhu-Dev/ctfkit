@@ -1,6 +1,8 @@
 """Read EXIF metadata from JPEG files, including GPS coordinates."""
 
+import argparse
 import struct
+from typing import Any
 
 from . import output
 
@@ -14,7 +16,7 @@ _TYPE_SIZE = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1}
 _GPS_TAGS = {1: "GPSLatitudeRef", 2: "GPSLatitude", 3: "GPSLongitudeRef", 4: "GPSLongitude"}
 
 
-def find_exif(data):
+def find_exif(data: bytes) -> bytes | None:
     """Return the TIFF block inside the JPEG's APP1 Exif segment, or None."""
     if data[:2] != b"\xff\xd8":
         raise ValueError("not a JPEG file")
@@ -31,7 +33,7 @@ def find_exif(data):
     return None
 
 
-def _read_ifd(tiff, offset, endian):
+def _read_ifd(tiff: bytes, offset: int, endian: str) -> dict[int, Any]:
     entries = {}
     (count,) = struct.unpack(endian + "H", tiff[offset:offset + 2])
     for i in range(count):
@@ -46,7 +48,7 @@ def _read_ifd(tiff, offset, endian):
     return entries
 
 
-def _decode_value(typ, n, raw, endian):
+def _decode_value(typ: int, n: int, raw: bytes, endian: str) -> Any:
     if typ == 2:
         return raw.split(b"\x00")[0].decode("latin-1")
     if typ == 3:
@@ -61,12 +63,12 @@ def _decode_value(typ, n, raw, endian):
     return vals[0] if len(vals) == 1 else vals
 
 
-def _to_degrees(dms, ref):
+def _to_degrees(dms: Any, ref: str) -> float:
     degrees = dms[0] + dms[1] / 60.0 + dms[2] / 3600.0
     return -degrees if ref in ("S", "W") else degrees
 
 
-def parse(data):
+def parse(data: bytes) -> dict[str, Any]:
     """Return a dict of tag names to values. Adds 'GPS' as (lat, lon) when present."""
     tiff = find_exif(data)
     if tiff is None:
@@ -88,7 +90,7 @@ def parse(data):
     return result
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> int:
     with open(args.file, "rb") as handle:
         info = parse(handle.read())
     if args.json:
@@ -105,7 +107,7 @@ def _run(args):
     return 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("exif", help="read JPEG EXIF metadata and GPS position")
     p.add_argument("file")
     output.add_json_flag(p)

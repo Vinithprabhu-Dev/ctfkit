@@ -40,7 +40,7 @@ TOOL_MODULES = [
 ]
 
 
-def build_parser():
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ctfkit",
         description="A dependency-free toolkit for CTF players and security students.",
@@ -52,7 +52,7 @@ def build_parser():
     return parser
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if not getattr(args, "func", None):

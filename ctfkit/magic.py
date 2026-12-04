@@ -1,5 +1,7 @@
 """Identify file types from their magic bytes."""
 
+import argparse
+
 from . import output
 
 SIGNATURES = [
@@ -30,12 +32,12 @@ SIGNATURES = [
 ]
 
 
-def identify(data):
+def identify(data: bytes) -> list[str]:
     """Return descriptions of every signature that matches."""
     return [name for sig, offset, name in SIGNATURES if data[offset:offset + len(sig)] == sig]
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> int:
     results = {}
     for path in args.files:
         with open(path, "rb") as handle:
@@ -50,7 +52,7 @@ def _run(args):
     return 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("filetype", help="identify files by magic bytes")
     p.add_argument("files", nargs="+")
     output.add_json_flag(p)

@@ -1,6 +1,8 @@
 """Inspect ZIP archives for hidden data: comments, extra fields and header mismatches."""
 
+import argparse
 import struct
+from typing import Any
 
 from . import output
 
@@ -9,7 +11,7 @@ CENTRAL_SIG = b"PK\x01\x02"
 EOCD_SIG = b"PK\x05\x06"
 
 
-def parse_eocd(data):
+def parse_eocd(data: bytes) -> dict[str, Any] | None:
     """Return the end-of-central-directory record as a dict, or None."""
     idx = data.rfind(EOCD_SIG)
     if idx == -1 or idx + 22 > len(data):
@@ -20,7 +22,7 @@ def parse_eocd(data):
             "trailing": data[idx + 22 + comment_len:]}
 
 
-def parse_central(data, eocd):
+def parse_central(data: bytes, eocd: dict[str, Any]) -> list[dict[str, Any]]:
     """Return a list of central directory entries."""
     entries = []
     # Offsets are relative to where the archive starts, which moves if data was prepended.
@@ -41,7 +43,7 @@ def parse_central(data, eocd):
     return entries
 
 
-def local_name(data, offset):
+def local_name(data: bytes, offset: int) -> str | None:
     """File name stored in the local header at `offset`, or None if the header is missing."""
     if data[offset:offset + 4] != LOCAL_SIG:
         return None
@@ -49,7 +51,7 @@ def local_name(data, offset):
     return data[offset + 30:offset + 30 + nlen].decode("cp437", errors="replace")
 
 
-def inspect(data):
+def inspect(data: bytes) -> list[str]:
     """Return a list of human-readable findings about the archive."""
     eocd = parse_eocd(data)
     if eocd is None:
@@ -79,7 +81,7 @@ def inspect(data):
     return findings
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> int:
     with open(args.file, "rb") as handle:
         data = handle.read()
     findings = inspect(data)
@@ -93,7 +95,7 @@ def _run(args):
     return 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("zipinfo", help="find hidden data and oddities in a ZIP archive")
     p.add_argument("file")
     output.add_json_flag(p)

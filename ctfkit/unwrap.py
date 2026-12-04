@@ -1,5 +1,6 @@
 """Peel off layers of encoding until the text stops changing."""
 
+import argparse
 import html
 
 from . import encoding
@@ -9,7 +10,7 @@ MAX_LAYERS = 12
 ENGLISH_SCORE = 5.0
 
 
-def _candidates(text):
+def _candidates(text: str) -> list[tuple[str, str]]:
     """Return [(scheme, decoded_text)] for every way to decode this layer."""
     found = []
     readable = score_text(text) >= ENGLISH_SCORE
@@ -26,7 +27,7 @@ def _candidates(text):
     return found
 
 
-def unwrap(text, max_layers=MAX_LAYERS):
+def unwrap(text: str, max_layers: int = MAX_LAYERS) -> tuple[str, list[str]]:
     """Decode repeatedly. Returns (final_text, [schemes used in order]).
 
     At each layer the most English-looking result wins. Stops when nothing
@@ -44,7 +45,7 @@ def unwrap(text, max_layers=MAX_LAYERS):
     return text, layers
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> int:
     text, layers = unwrap(args.text, args.max_layers)
     if not layers:
         print("nothing to decode")
@@ -54,7 +55,7 @@ def _run(args):
     return 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("unwrap", help="decode nested encodings automatically")
     p.add_argument("text")
     p.add_argument("--max-layers", type=int, default=MAX_LAYERS)

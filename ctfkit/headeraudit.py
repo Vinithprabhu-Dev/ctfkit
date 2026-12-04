@@ -1,5 +1,6 @@
 """Check a web server's security headers. Only test sites you are allowed to test."""
 
+import argparse
 import urllib.error
 import urllib.request
 
@@ -17,7 +18,7 @@ EXPECTED = [
 LEAKY = ("Server", "X-Powered-By", "X-AspNet-Version")
 
 
-def audit(headers, is_https=True):
+def audit(headers: dict[str, str], is_https: bool = True) -> list[tuple[str, str]]:
     """Return a list of (level, message). Header names are matched case-insensitively."""
     lower = {k.lower(): v for k, v in headers.items()}
     findings = []
@@ -45,7 +46,7 @@ def audit(headers, is_https=True):
     return findings
 
 
-def fetch_headers(url, timeout=10.0):
+def fetch_headers(url: str, timeout: float = 10.0) -> tuple[int, dict[str, str], str]:
     """Return (status, headers dict, final_url) using a HEAD request."""
     if not url.lower().startswith(("http://", "https://")):
         raise ValueError("url must start with http:// or https://")
@@ -57,7 +58,7 @@ def fetch_headers(url, timeout=10.0):
         return err.code, dict(err.headers.items()), url
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> int:
     status, headers, final = fetch_headers(args.url, args.timeout)
     findings = audit(headers, final.lower().startswith("https://"))
     failed = any(level in ("missing", "weak") for level, _ in findings)
@@ -73,7 +74,7 @@ def _run(args):
     return 1 if failed else 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("headeraudit", help="audit a site's HTTP security headers (authorised targets only)")
     p.add_argument("url")
     p.add_argument("-t", "--timeout", type=float, default=10.0)

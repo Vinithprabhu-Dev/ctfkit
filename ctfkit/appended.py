@@ -1,5 +1,6 @@
 """Find data hidden after a file's end marker, and embedded files inside it."""
 
+import argparse
 import struct
 
 from . import output
@@ -7,7 +8,7 @@ from . import output
 from .magic import SIGNATURES
 
 
-def end_of_file_offset(data):
+def end_of_file_offset(data: bytes) -> tuple[str, int] | None:
     """Return (format, offset where the real file ends) or None if not recognised."""
     if data[:8] == b"\x89PNG\r\n\x1a\n":
         pos = 8
@@ -35,7 +36,7 @@ def end_of_file_offset(data):
     return None
 
 
-def find_appended(data):
+def find_appended(data: bytes) -> tuple[str, int, bytes] | None:
     """Return (format, end_offset, trailing_bytes) if extra bytes follow the file.
 
     Trailing whitespace is ignored because many tools add a final newline.
@@ -50,7 +51,7 @@ def find_appended(data):
     return fmt, end, trailing
 
 
-def carve_signatures(data, skip_offset_zero=True):
+def carve_signatures(data: bytes, skip_offset_zero: bool = True) -> list[tuple[int, str]]:
     """Find magic bytes anywhere in the data. Returns [(offset, description)].
 
     Only signatures that sit at offset 0 in their format are searched, and the
@@ -68,7 +69,7 @@ def carve_signatures(data, skip_offset_zero=True):
     return sorted(hits)
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> int:
     with open(args.file, "rb") as handle:
         data = handle.read()
     found = find_appended(data)
@@ -98,7 +99,7 @@ def _run(args):
     return 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("appended", help="detect data after the end of PNG, JPEG, GIF, ZIP or PDF files")
     p.add_argument("file")
     p.add_argument("-x", "--extract", metavar="OUT", help="write the trailing bytes to OUT")

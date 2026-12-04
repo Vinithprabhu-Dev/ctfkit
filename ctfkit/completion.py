@@ -3,7 +3,7 @@
 import argparse
 
 
-def _subcommands(parser):
+def _subcommands(parser: argparse.ArgumentParser) -> dict[str, list[str]]:
     """Return {command: [option strings]} from the parser's subparsers."""
     for action in parser._actions:
         if isinstance(action, argparse._SubParsersAction):
@@ -17,7 +17,7 @@ def _subcommands(parser):
     return {}
 
 
-def bash_script(parser):
+def bash_script(parser: argparse.ArgumentParser) -> str:
     commands = _subcommands(parser)
     cases = "\n".join(
         '        %s) opts="%s" ;;' % (name, " ".join(opts)) for name, opts in sorted(commands.items())
@@ -40,7 +40,7 @@ complete -F _ctfkit ctfkit
 """ % (" ".join(sorted(commands)), cases)
 
 
-def zsh_script(parser):
+def zsh_script(parser: argparse.ArgumentParser) -> str:
     commands = _subcommands(parser)
     cases = "\n".join(
         "        %s) _arguments %s ;;" % (
@@ -63,13 +63,13 @@ _ctfkit "$@"
 """ % (" ".join("'%s'" % c for c in sorted(commands)), cases)
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> None:
     from .cli import build_parser
     parser = build_parser()
     print((bash_script if args.shell == "bash" else zsh_script)(parser), end="")
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("completion", help="print a shell completion script")
     p.add_argument("shell", choices=("bash", "zsh"))
     p.set_defaults(func=_run)

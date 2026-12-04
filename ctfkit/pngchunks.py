@@ -1,12 +1,14 @@
 """List the chunks of a PNG file and show its text metadata."""
 
+import argparse
 import struct
 import zlib
+from typing import Iterator
 
 SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
-def iter_chunks(data):
+def iter_chunks(data: bytes) -> Iterator[tuple[int, str, bytes, bool]]:
     """Yield (offset, type, payload, crc_ok) for each chunk."""
     if data[:8] != SIGNATURE:
         raise ValueError("not a PNG file (bad signature)")
@@ -26,13 +28,13 @@ def iter_chunks(data):
             break
 
 
-def parse_ihdr(payload):
+def parse_ihdr(payload: bytes) -> dict[str, int]:
     width, height, depth, color, comp, filt, interlace = struct.unpack(">IIBBBBB", payload)
     return {"width": width, "height": height, "bit_depth": depth,
             "color_type": color, "interlace": interlace}
 
 
-def text_of(ctype, payload):
+def text_of(ctype: str, payload: bytes) -> tuple[str, str] | None:
     """Return (keyword, text) for tEXt, zTXt and iTXt chunks, else None."""
     if ctype == "tEXt":
         key, _, value = payload.partition(b"\x00")
@@ -52,7 +54,7 @@ def text_of(ctype, payload):
     return None
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> int:
     with open(args.file, "rb") as handle:
         data = handle.read()
     seen_iend = False
@@ -72,7 +74,7 @@ def _run(args):
     return 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("pngchunks", help="list PNG chunks, text metadata and bad CRCs")
     p.add_argument("file")
     p.set_defaults(func=_run)

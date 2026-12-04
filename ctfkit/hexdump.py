@@ -1,8 +1,10 @@
 """Canonical hex dump, like hexdump -C."""
 
+import argparse
+from typing import Iterator
 
 
-def dump(data, width=16, start=0):
+def dump(data: bytes, width: int = 16, start: int = 0) -> Iterator[str]:
     """Yield formatted lines for the data."""
     for i in range(0, len(data), width):
         chunk = data[i:i + width]
@@ -13,7 +15,7 @@ def dump(data, width=16, start=0):
         yield "%08x  %-*s  |%s|" % (start + i, width * 3 + 1, hexes, text)
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> int:
     with open(args.file, "rb") as handle:
         handle.seek(args.skip)
         data = handle.read(args.length) if args.length else handle.read()
@@ -22,7 +24,7 @@ def _run(args):
     return 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("hexdump", help="hex and ASCII dump of a file")
     p.add_argument("file")
     p.add_argument("-s", "--skip", type=int, default=0, help="start at this byte offset")

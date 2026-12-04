@@ -1,13 +1,15 @@
 """Least-significant-bit steganography: extract hidden data from PNG and BMP images."""
 
+import argparse
 import sys
+from typing import Iterator
 
 from . import pixels
 
 CHANNEL_INDEX = {"r": 0, "g": 1, "b": 2, "a": 3}
 
 
-def _bit_stream(image, channels, bits, by_column):
+def _bit_stream(image: pixels.Image, channels: str, bits: int, by_column: bool) -> Iterator[int]:
     wanted = []
     for name in channels:
         idx = CHANNEL_INDEX[name]
@@ -27,7 +29,8 @@ def _bit_stream(image, channels, bits, by_column):
                 yield (value >> bit) & 1
 
 
-def extract(image, channels="rgb", bits=1, by_column=False, lsb_first=False):
+def extract(image: pixels.Image, channels: str = "rgb", bits: int = 1,
+            by_column: bool = False, lsb_first: bool = False) -> bytes:
     """Collect hidden bits into bytes.
 
     channels: letters from "rgba" in the order they are read per pixel.
@@ -52,7 +55,7 @@ def extract(image, channels="rgb", bits=1, by_column=False, lsb_first=False):
     return bytes(out)
 
 
-def embed(image, message, channels="rgb"):
+def embed(image: pixels.Image, message: bytes, channels: str = "rgb") -> pixels.Image:
     """Hide message bytes in the lowest bit of each channel, row by row, MSB first.
 
     Matches what extract() reads with its defaults. Returns a new Image.
@@ -79,7 +82,7 @@ def embed(image, message, channels="rgb"):
     return pixels.Image(image.width, image.height, image.channels, rows)
 
 
-def printable_prefix(data, minimum=4):
+def printable_prefix(data: bytes, minimum: int = 4) -> str:
     """Return the leading run of printable ASCII if it is at least `minimum` long."""
     end = 0
     while end < len(data) and (32 <= data[end] < 127 or data[end] in (9, 10, 13)):
@@ -87,7 +90,7 @@ def printable_prefix(data, minimum=4):
     return data[:end].decode("ascii") if end >= minimum else ""
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> int:
     with open(args.file, "rb") as handle:
         image = pixels.load(handle.read())
     if args.scan:
@@ -111,9 +114,10 @@ def _run(args):
     if args.length:
         data = data[: args.length]
     sys.stdout.buffer.write(data)
+    return 0
 
 
-def _run_hide(args):
+def _run_hide(args: argparse.Namespace) -> None:
     with open(args.file, "rb") as handle:
         image = pixels.load(handle.read())
     hidden = embed(image, args.message.encode("utf-8"), args.channels)
@@ -122,7 +126,7 @@ def _run_hide(args):
     print("wrote %s" % args.output)
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("lsb", help="extract LSB-hidden data from PNG or BMP images")
     p.add_argument("file")
     p.add_argument("-c", "--channels", default="rgb", help="channel order, e.g. rgb, bgr, r, rgba")

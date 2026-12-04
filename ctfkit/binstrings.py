@@ -1,10 +1,12 @@
 """Extract printable strings from binary files, like the strings(1) tool."""
 
+import argparse
 import re
 import sys
+from typing import Iterator
 
 
-def extract(data, min_length=4, wide=False):
+def extract(data: bytes, min_length: int = 4, wide: bool = False) -> Iterator[tuple[int, str]]:
     """Yield (offset, text) for runs of printable ASCII, or UTF-16LE with wide."""
     if wide:
         pattern = re.compile(rb"(?:[\x20-\x7e]\x00){%d,}" % min_length)
@@ -16,7 +18,7 @@ def extract(data, min_length=4, wide=False):
         yield match.start(), text
 
 
-def _run(args):
+def _run(args: argparse.Namespace) -> int:
     if args.file == "-":
         data = sys.stdin.buffer.read()
     else:
@@ -30,7 +32,7 @@ def _run(args):
     return 0
 
 
-def register(sub):
+def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("strings", help="extract printable strings from a file")
     p.add_argument("file", help="path, or - for stdin")
     p.add_argument("-n", "--min-length", type=int, default=4)
